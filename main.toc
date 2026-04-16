@@ -1,0 +1,50 @@
+\babel@toc {ngerman}{}\relax 
+\contentsline {section}{\numberline {1}Einleitung}{2}{section.1}%
+\contentsline {section}{\numberline {2}Theoretischer Hintergrund}{3}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Logistische Regression}{3}{subsection.2.1}%
+\contentsline {subsubsection}{\numberline {2.1.1}Inferenz}{3}{subsubsection.2.1.1}%
+\contentsline {subsubsection}{\numberline {2.1.2}Training}{4}{subsubsection.2.1.2}%
+\contentsline {subsubsection}{\numberline {2.1.3}Varianten der logistischen Regression}{5}{subsubsection.2.1.3}%
+\contentsline {subsubsection}{\numberline {2.1.4}Vor- und Nachteile}{6}{subsubsection.2.1.4}%
+\contentsline {subsection}{\numberline {2.2}Entscheidungsbäume}{6}{subsection.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.1}Inferenz}{7}{subsubsection.2.2.1}%
+\contentsline {subsubsection}{\numberline {2.2.2}Training}{7}{subsubsection.2.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.3}Varianten von Entscheidungsbäumen}{8}{subsubsection.2.2.3}%
+\contentsline {subsubsection}{\numberline {2.2.4}Vor- und Nachteile}{9}{subsubsection.2.2.4}%
+\contentsline {subsection}{\numberline {2.3}Field-Programmable Gate Arrays (FPGAs)}{9}{subsection.2.3}%
+\contentsline {subsubsection}{\numberline {2.3.1}\ac {ASIC} vs \ac {FPGA}}{9}{subsubsection.2.3.1}%
+\contentsline {subsubsection}{\numberline {2.3.2}Grundlegende Architektur eines \ac {FPGA}}{10}{subsubsection.2.3.2}%
+\contentsline {subsubsection}{\numberline {2.3.3}Versal Premium Architektur}{11}{subsubsection.2.3.3}%
+\contentsline {section}{\numberline {3}Implementierung}{13}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Projektplanung}{13}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Entwicklungsprozess und Toolchain}{13}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}High-Level synthesis (\ac {HLS})}{14}{subsection.3.3}%
+\contentsline {subsubsection}{\numberline {3.3.1}Grundlagen}{14}{subsubsection.3.3.1}%
+\contentsline {subsubsection}{\numberline {3.3.2}Architekturrelevante Konzepte der \ac {HLS}}{16}{subsubsection.3.3.2}%
+\contentsline {paragraph}{Schnittstellen und \ac {AXI}-Protokolle}{16}{section*.23}%
+\contentsline {paragraph}{Steuerung der Hardwaregenerierung durch Pragmas}{17}{section*.24}%
+\contentsline {subsubsection}{\numberline {3.3.3}Anwendung auf die Implementierung von den Algorithmen}{17}{subsubsection.3.3.3}%
+\contentsline {paragraph}{Schnittstellenarchitektur und Konfiguration}{17}{section*.25}%
+\contentsline {paragraph}{Hardware-Transformation durch \ac {HLS}-Pragmas}{18}{section*.26}%
+\contentsline {paragraph}{Algorithmische Umsetzung}{18}{section*.27}%
+\contentsline {paragraph}{Datenakkumulation und Zustandssteuerung}{19}{section*.28}%
+\contentsline {subsubsection}{\numberline {3.3.4}Implementierungsstruktur des \ac {HLS}-Kerns}{19}{subsubsection.3.3.4}%
+\contentsline {paragraph}{Top-Level Funktion}{19}{section*.30}%
+\contentsline {paragraph}{Implementierung der Modelle}{21}{section*.31}%
+\contentsline {paragraph}{Datenakkumulation}{22}{section*.32}%
+\contentsline {paragraph}{Testbench und funktionale Verifikation}{24}{section*.33}%
+\contentsline {paragraph}{Test der logistischen Regression}{25}{section*.34}%
+\contentsline {paragraph}{Test des Entscheidungsbaums}{25}{section*.35}%
+\contentsline {subsection}{\numberline {3.4}Hardware Design und Systemintegration}{26}{subsection.3.4}%
+\contentsline {subsubsection}{\numberline {3.4.1}Grundlagen und Workflow in Vivado}{26}{subsubsection.3.4.1}%
+\contentsline {subsubsection}{\numberline {3.4.2}Anwendung auf die Implementierung von Machine Learning Algorithmen}{26}{subsubsection.3.4.2}%
+\contentsline {subsubsection}{\numberline {3.4.3}Integrationsablauf des \ac {IP}-Kerns}{27}{subsubsection.3.4.3}%
+\contentsline {subsubsection}{\numberline {3.4.4}Test und Validierung des Hardware-Designs}{29}{subsubsection.3.4.4}%
+\contentsline {section}{\numberline {4}Ergebnisse}{35}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Latenzmessungen auf dem \ac {FPGA}}{35}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Vergleich mit CPU Implementierung}{35}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Diskussion und Analyse}{36}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.4}Zusammenfassung}{37}{subsection.4.4}%
+\contentsline {section}{\numberline {5}Fazit und Ausblick}{37}{section.5}%
+\contentsline {section}{Abkürzungsverzeichnis}{38}{section*.45}%
+\contentsline {section}{Literaturverzeichnis}{40}{section*.46}%

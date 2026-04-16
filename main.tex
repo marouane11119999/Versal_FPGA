@@ -1,0 +1,1784 @@
+\documentclass{article}
+\usepackage{graphicx} % For including images
+\usepackage{booktabs} % For nicer tables
+\usepackage{caption}  % Better captions
+\usepackage{listings} % For code snippets if needed
+\usepackage{hyperref} % For clickable links
+\usepackage{float}
+\usepackage{enumitem} % add this in the preamble
+\usepackage{tcolorbox} % in der Präambel einfügen
+\usepackage{dirtree}
+\tcbuselibrary{listings, skins}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\tcbuselibrary{listings, breakable}
+\usepackage{amsmath}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{ragged2e}
+\usepackage{rotating}
+\usepackage[T1]{fontenc}
+\usepackage{float}
+\usepackage{listings}
+\usepackage[edges]{forest}
+\usepackage{acronym}
+\usepackage{tikz}
+\usetikzlibrary{positioning, fit, arrows.meta}
+
+\usepackage{listings}
+\usepackage{xcolor}
+
+\lstset{
+    language=C++,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    stringstyle=\color{orange},
+    numbers=left,
+    numberstyle=\tiny,
+    frame=single,
+    breaklines=true
+}
+
+\usepackage[ngerman]{babel}   % für deutsche Sprache
+\usepackage[backend=biber, style=numeric, sorting=nyt]{biblatex}
+\addbibresource{biblio.bib}
+
+
+\usepackage{subcaption}
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    
+    % Logo at the top
+    \includegraphics[width=0.3\textwidth]{img/logo.png}\par
+    \vspace{2cm}
+
+    {\Huge\bfseries Implementierung und Test von Algorithmen auf einer Versal Hochleistungs-FPGA-Plattform\par}
+
+    \vspace{3cm}
+
+    {\large
+    Marouane Soussi
+    }\\
+    \vspace{0.7cm}
+    {\large
+    Betreuer: Prof. Dr. Sören Lange}
+    \vfill
+
+    {\large März 2026}
+\end{titlepage}
+
+% ========================
+% Sommaire / Table of Contents
+% ========================
+\tableofcontents
+\newpage
+
+
+\section{Einleitung} 
+Künstliche Intelligenz kann man unterschiedlich definieren. 
+Theoretisch bezeichnet der Begriff die Fähigkeit von Maschinen, 
+menschenähnliche Intelligenzleistungen zu erbringen. In der Praxis umfasst dies 
+eine breite Palette von Technologien und Anwendungen (Software und Hardware), die darauf abzielen, 
+intelligentes Verhalten in verschiedenen Kontexten zu ermöglichen. 
+Eine anschauliche Strukturierung dieser \ac{KI}-Landschaft bietet das von NVIDIA 
+vorgestellte „5-Layer-Cake“-Modell \cite{nvidia_5_layer_cake}. Dieses Modell beschreibt KI als 
+einen gestapelten Technologie-Stack, der von der physischen Hardwarebasis über Systemsoftware und 
+Plattformen bis hin zu Anwendungen und Endnutzerlösungen reicht. Jede Schicht baut auf der 
+darunterliegenden auf und verdeutlicht, dass leistungsfähige \ac{KI}-Systeme nur durch das Zusammenspiel 
+aller Ebenen entstehen.
+
+\vspace{0.2cm}
+\noindent 
+Eine Anwendung, die zunehmend an Bedeutung gewonnen hat, ist die
+sogenannte Physical \ac{AI}, bei der intelligente Systeme direkt mit der
+realen Welt interagieren. Solche Systeme erfassen ihre Umgebung über Sensoren,
+verarbeiten kontinuierlich eingehende Daten und treffen darauf basierend Entscheidungen in Echtzeit.
+Im Gegensatz zu rein datengetriebenen Anwendungen sind reale Umgebungen durch
+Unsicherheiten, Dynamik und physikalische Randbedingungen geprägt, wodurch
+erhöhte Anforderungen an Rechenleistung, Latenz und Zuverlässigkeit entstehen.
+Zur Bewältigung dieser Anforderungen bieten rekonfigurierbare Hardwareplattformen
+wie Field-Programmable Gate Arrays (FPGAs) aufgrund ihrer hohen Parallelität,
+Energieeffizienz und Flexibilität eine vielversprechende Lösung \cite{fraunhofer_physical_ai}.
+
+\vspace{0.2cm}
+\noindent Vor diesem Hintergrund untersucht das vorliegende Projekt die Implementierung
+und Evaluierung von zwei Machine Learning Algorithmen (Logistische Regression und Entscheidungsbäume) auf dem
+Versal Premium Series VPK120 Evaluation Kit \cite{amd_vpk120_ug1568} , einer auf 
+der AMD Versal \ac{ACAP}-Architektur
+basierenden rekonfigurierbaren Hardwareplattform. Zur Umsetzung 
+werden Entwicklungswerkzeuge
+wie AMD Vivado und Vitis eingesetzt, die die Synthese, Implementierung und
+Ausführung der Algorithmen auf der rekonfigurierbaren Hardware ermöglichen.
+
+\newpage
+\section{Theoretischer Hintergrund}
+In diesem Abschnitt werden die theoretischen Grundlagen der verwendeten Machine Learning Algorithmen
+sowie der zugrunde liegenden Hardwareplattform erläutert.
+
+\subsection{Logistische Regression}
+
+Logistische Regression ist eine überwachte Machine Learning Methode zur
+binären Klassifikation \cite{hastie2009introduction}. Ziel ist es, die Wahrscheinlichkeit vorherzusagen,
+dass ein Datenpunkt zu einer bestimmten Klasse gehört. Das Modell basiert
+auf einer linearen Kombination der Eingabemerkmale, deren Ergebnis durch
+eine logistische Funktion (Sigmoid) in eine Wahrscheinlichkeit im Bereich $[0,1]$
+transformiert wird.
+
+\noindent Ein Datenpunkt wird durch einen Eingabemerkmalevektor (Feature Vector)
+$\mathbf{x} = (x_1, x_2, ..., x_n)^T$ beschrieben. Die einzelnen Merkmale
+$x_i$ können je nach Anwendung unterschiedliche reale Größen darstellen.
+Beispiele aus realen Anwendungen sind:
+
+\begin{itemize}
+\item In der medizinischen Diagnose \cite{boateng2019review}, \cite{lavalley2008logistic}
+\item In der Kreditbewertung \cite{baesens2003benchmarking}
+\item In der Spam-Erkennung \cite{othman2019youtube}
+\end{itemize}
+
+
+
+\noindent Das Ziel der logistischen Regression ist es, aus diesen Merkmalen eine
+Wahrscheinlichkeit für die Zielvariable $y \in \{0,1\}$ zu berechnen (z.\,B.\ $y=1$ könnte in der medizinischen Diagnose das Vorliegen einer
+bestimmten Krankheit anzeigen, in der Kreditbewertung einen
+Kreditausfall und in der Spam-Erkennung eine Spam-E-Mail, während
+$y=0$ jeweils den gegenteiligen Fall beschreibt).
+
+\subsubsection{Inferenz}
+
+Während der Inferenzphase wird ein trainiertes Modell verwendet, um für neue
+Datenpunkte eine Klassenvorhersage zu treffen \cite{hastie2009introduction}.
+
+\noindent Gegeben sei ein Eingabevektor $\mathbf{x}$ sowie ein
+Gewichtsvektor $\mathbf{w} = (w_1, w_2, ..., w_n)^T$ und ein Bias-Term $b$.
+Zunächst wird eine lineare Kombination der Eingabewerte berechnet:
+
+\begin{equation}
+z = \mathbf{w}^T \mathbf{x} + b = \sum_{i=1}^{n} w_i x_i + b
+\end{equation}
+
+\noindent Anschließend wird die Sigmoidfunktion angewendet, um eine Wahrscheinlichkeit
+für die positive Klasse zu erhalten:
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+            axis lines = left,
+            xlabel = {Kombination der Symptome ($z = \mathbf{w}^T \mathbf{x} + b$)},
+            ylabel = {Wahrscheinlichkeit $P(\text{krank} \mid \mathbf{x})$},
+            width=10cm, height=7cm,
+            grid=major,
+            ymin=0, ymax=1.1,
+            ytick={0, 0.5, 1}, 
+            yticklabels={0, 0{,}5, 1},
+            samples=100,
+            domain=-6:6
+        ]
+            % Sigmoid-Kurve
+            \addplot [
+                blue,
+                very thick
+            ]
+            {1/(1 + exp(-x))};
+            
+            % Entscheidungsschwelle bei P = 0.5
+            \draw [dashed, red, thick] (axis cs:-6,0.5) -- (axis cs:6,0.5);
+            
+            % Beschriftungen
+            \node[anchor=south west, color=red] at (axis cs:1,0.52) {Krank ($P > 0{,}5$)};
+            \node[anchor=north east, color=gray] at (axis cs:-1,0.48) {Gesund ($P < 0{,}5$)};
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Sigmoid-Funktion der logistischen Regression. Die Wahrscheinlichkeit $P(\text{krank} \mid \mathbf{x})$ zeigt die bedingte Wahrscheinlichkeit für die Zielklasse, abhängig von der linearen Kombination der Eingabemerkmale. Die rote gestrichelte Linie markiert die Entscheidungsgrenze bei $0{,}5$.}
+    \label{fig:log_reg_conditional}
+\end{figure}
+
+\begin{equation}
+\sigma(z) = \frac{1}{1 + e^{-z}}
+\end{equation}
+
+\noindent Zum Beispiel zeigt Abbildung~\ref{fig:log_reg_conditional} die Sigmoidkurve, 
+die die Wahrscheinlichkeit für das Vorliegen einer Krankheit in Abhängigkeit von der 
+linearen Kombination der Symptome darstellt. Die rote gestrichelte Linie markiert die 
+Entscheidungsgrenze bei $0{,}5$, oberhalb derer der Datenpunkt als „krank“ klassifiziert wird.
+
+\noindent Damit ergibt sich die modellierte Wahrscheinlichkeit
+
+\begin{equation}
+P(y=1 \mid \mathbf{x}) = \sigma(\mathbf{w}^T \mathbf{x} + b)
+\end{equation}
+
+\noindent Zur Klassifikation wird üblicherweise ein Schwellenwert verwendet
+(meist $0.5$):
+
+\begin{equation}
+\hat{y} =
+\begin{cases}
+1 & \text{wenn } P(y=1 \mid \mathbf{x}) \ge 0.5 \\
+0 & \text{sonst}
+\end{cases}
+\end{equation}
+
+\noindent Die Entscheidungsgrenze des Modells entspricht dabei der linearen
+Hyperebene
+
+\begin{equation}
+\mathbf{w}^T \mathbf{x} + b = 0
+\end{equation}
+
+\noindent welche den Merkmalsraum in zwei Klassenbereiche trennt.
+
+\subsubsection{Training}
+
+Während des Trainings werden die Modellparameter $\mathbf{w}$ und $b$
+so angepasst, dass die vorhergesagten Wahrscheinlichkeiten möglichst gut
+mit den tatsächlichen Klassenlabels übereinstimmen \cite{hastie2009introduction}.
+
+\noindent Gegeben sei ein Trainingsdatensatz mit $m$ Beispielen
+$\{(\mathbf{x}^{(i)}, y^{(i)})\}_{i=1...m}$, wobei $y^{(i)} \in \{0,1\}$
+das zugehörige Label darstellt. Für jedes Beispiel berechnet das Modell
+zunächst eine Vorhersage
+
+\begin{equation}
+\hat{y}^{(i)} = \sigma(\mathbf{w}^T \mathbf{x}^{(i)} + b)
+\end{equation}
+
+\noindent Die Qualität der Vorhersagen wird durch die Cross Entropy-Verlustfunktion
+(Log-Loss) gemessen:
+
+\begin{equation}
+L(\mathbf{w}, b) =
+- \frac{1}{m} \sum_{i=1}^{m}
+\left[
+y^{(i)} \log(\hat{y}^{(i)}) +
+(1 - y^{(i)}) \log(1 - \hat{y}^{(i)})
+\right]
+\end{equation}
+
+\noindent Das Ziel des Trainings ist die Minimierung dieser Verlustfunktion. In der
+Praxis geschieht dies typischerweise mit Optimierungsverfahren wie dem
+Gradientenabstieg, bei dem die Parameter iterativ angepasst werden: 
+
+\begin{equation}
+w_j := w_j - \alpha \frac{\partial L}{\partial w_j}
+\end{equation}
+
+\begin{equation}
+b := b - \alpha \frac{\partial L}{\partial b}
+\end{equation}
+
+\noindent Dabei bezeichnet $\alpha$ die Lernrate, welche die Schrittgröße der
+Parameteraktualisierung bestimmt.
+
+\subsubsection{Varianten der logistischen Regression}
+
+Neben der binären logistischen Regression existieren mehrere Varianten,
+die für unterschiedliche Problemstellungen eingesetzt werden können \cite{hastie2009introduction}.
+
+\begin{itemize}
+
+\item \textbf{Multinomiale logistische Regression}:  
+Wird verwendet, wenn mehr als zwei Klassen vorhergesagt werden sollen.
+Dabei wird die Sigmoidfunktion durch die Softmax-Funktion ersetzt,
+die eine Wahrscheinlichkeitsverteilung über mehrere Klassen liefert.
+
+\begin{equation}
+P(y = k \mid \mathbf{x}) =
+\frac{e^{\mathbf{w}_k^T \mathbf{x}}}
+{\sum_{j=1}^{K} e^{\mathbf{w}_j^T \mathbf{x}}}
+\end{equation}
+
+Dabei ist $K$ die Anzahl der Klassen und $\mathbf{w}_k$ der
+Gewichtsvektor der Klasse $k$.
+
+\item \textbf{Reguläre logistische Regression}:  
+Zur Vermeidung von Overfitting werden häufig Regularisierungsterme
+in die Verlustfunktion integriert. Zwei verbreitete Varianten sind
+L1- und L2-Regularisierung.
+
+\begin{equation}
+L_{reg} = L(\mathbf{w}, b) + \lambda ||\mathbf{w}||^2
+\end{equation}
+
+Hierbei bezeichnet $\lambda$ die Regularisierungsstärke.
+
+\item \textbf{One-vs-Rest Klassifikation}:  
+Eine weitere Möglichkeit zur Behandlung von Mehrklassenproblemen
+besteht darin, für jede Klasse ein separates binäres Modell zu
+trainieren, das eine Klasse gegen alle anderen unterscheidet.
+
+\end{itemize}
+
+\subsubsection{Vor- und Nachteile}
+Logistische Regression ist wegen ihrer einfachen Struktur und guten 
+Interpretierbarkeit ein häufig verwendetes Klassifikationsverfahren 
+\cite{hastie2009introduction}. 
+Das Verfahren ermöglicht ein effizientes
+Training auch bei großen Datensätzen. Ein weiterer Vorteil besteht
+darin, dass das Modell direkt Wahrscheinlichkeiten für Klassen liefert,
+was in vielen Anwendungen für Risikoabschätzungen oder
+Entscheidungsprozesse von Bedeutung ist. Aufgrund der vergleichsweise
+geringen Rechenkomplexität eignet sich logistische Regression außerdem
+gut für den Einsatz auf ressourcenbeschränkten oder eingebetteten
+Systemen.
+
+\noindent Allerdings hat die logistische Regression mehrere Nachteile.
+Sie kann nur
+lineare Entscheidungsgrenzen modellieren. Bei Datensätzen mit
+stark nichtlinearen Zusammenhängen zwischen Merkmalen und Zielvariable
+kann die Vorhersageleistung daher eingeschränkt sein. Darüber hinaus
+kann das Modell empfindlich auf stark korrelierte Merkmale reagieren.
+
+\subsection{Entscheidungsbäume}
+
+Ein Entscheidungsbaum ist eine überwachte Machine Learning Methode zur
+Klassifikation oder Regression. Das Modell modelliert Entscheidungsregeln
+in Form einer baumartigen Struktur, bei der interne Knoten
+Entscheidungen basierend auf Eingabemerkmalen treffen und Blätter
+die endgültige Vorhersage enthalten \cite{hastie2009introduction}.
+
+\noindent Wie zuvor beschrieben wird ein Datenpunkt durch einen Merkmalsvektor
+$\mathbf{x} = (x_1, x_2, ..., x_n)^T$ beschrieben, dessen Merkmale
+reale Eigenschaften eines Problems repräsentieren können. Die
+Anwendungsbeispiele entsprechen dabei den zuvor beschriebenen
+Szenarien.
+\begin{figure}[h]
+    \centering
+    \begin{forest}
+      for tree={
+        draw,
+        rounded corners,
+        node options={align=center},
+        fill=blue!5,
+        l sep=1.5cm,
+        s sep=1.2cm,
+        edge={->, thick},
+        font=\sffamily
+      }
+      [Körpertemperatur ($T$)
+        [Husten? , edge label={node[midway, left, font=\scriptsize, xshift=-10pt]{$T \ge 38,5^{\circ}$C}}
+          [Krank , fill=red!20, edge label={node[midway, left, font=\scriptsize]{Ja}}]
+          [Gesund , fill=green!20, edge label={node[midway, right, font=\scriptsize]{Nein}}]
+        ]
+        [Sauerstoffsättigung , edge label={node[midway, right, font=\scriptsize, xshift=10pt]{$T < 38,5^{\circ}$C}}
+          [Krank , fill=red!20, edge label={node[midway, left, font=\scriptsize]{$< 95\%$}}]
+          [Gesund , fill=green!20, edge label={node[midway, right, font=\scriptsize]{$\ge 95\%$}}]
+        ]
+      ]
+    \end{forest}
+    \caption{Beispiel von einem Entscheidungsbaum zur Klassifizierung des Patientenzustands basierend auf klinischen Parametern.}
+    \label{fig:entscheidungsbaum}
+\end{figure}
+
+\noindent Das Ziel eines Entscheidungsbaums ist es, aus diesen Merkmalen eine
+Zielvariable $y$ vorherzusagen.
+
+\noindent Ein Entscheidungsbaum besteht aus folgenden Komponenten:
+
+\begin{itemize}
+\item \textbf{Wurzelknoten (Root Node)}: erster Knoten des Baumes, der den gesamten Datensatz repräsentiert
+\item \textbf{Innere Knoten}: enthalten Entscheidungsregeln basierend auf Merkmalen
+\item \textbf{Kanten}: repräsentieren mögliche Ausgänge einer Entscheidung
+\item \textbf{Blattknoten (Leaf Nodes)}: enthalten die finale Klassenvorhersage
+\end{itemize}
+
+\subsubsection{Inferenz}
+
+\noindent Während der Inferenzphase wird ein neuer Datenpunkt durch den Baum
+geleitet. An jedem inneren Knoten wird eine Entscheidungsregel
+überprüft, die auf einem Merkmal basiert \cite{hastie2009introduction}.
+
+\noindent Ein typisches Beispiel für eine Entscheidungsregel ist:
+
+\begin{equation}
+x_j \leq t
+\end{equation}
+
+\noindent Dabei bezeichnet $x_j$ das $j$-te Merkmal des Eingabevektors und
+$t$ einen Schwellenwert. Abhängig davon, ob die Bedingung erfüllt ist,
+wird der Datenpunkt zum linken oder rechten Kindknoten weitergeleitet.
+
+\noindent Dieser Prozess wird wiederholt, bis ein Blattknoten erreicht wird.
+Der dort gespeicherte Klassenwert stellt die Vorhersage dar:
+
+\begin{equation}
+\hat{y} = f(\mathbf{x})
+\end{equation}
+
+\noindent wobei $f(\mathbf{x})$ die durch den Entscheidungsbaum definierte
+Klassifikationsfunktion darstellt.
+
+\subsubsection{Training}
+
+Während des Trainings wird der Entscheidungsbaum aus einem
+Trainingsdatensatz
+$\{(\mathbf{x}^{(i)}, y^{(i)})\}_{i=1...m}$ konstruiert.
+Das Ziel besteht darin, den Datensatz schrittweise in Teilmengen
+aufzuteilen, sodass die Datenpunkte innerhalb eines Knotens möglichst
+homogene Klassen aufweisen \cite{hastie2009introduction}.
+
+\noindent Dazu werden sogenannte \textit{Split-Kriterien} verwendet, die messen,
+wie gut ein Merkmal den Datensatz trennt.
+
+\noindent Ein häufig verwendetes Maß ist die \textbf{Entropie}:
+
+\begin{equation}
+H(S) = - \sum_{c=1}^{C} p_c \log_2(p_c)
+\end{equation}
+
+\noindent Dabei ist $p_c$ die relative Häufigkeit der Datenpunkte der Klasse $c$ im
+Datensatz $S$ und $C$ die Anzahl der Klassen.
+
+\noindent Die Verbesserung eines Splits wird durch den \textbf{Information Gain}
+gemessen:
+
+\begin{equation}
+IG(S, A) = H(S) - \sum_{v \in Values(A)}
+\frac{|S_v|}{|S|} H(S_v)
+\end{equation}
+
+\noindent Dabei bezeichnet $A$ ein Merkmal, $S_v$ die Teilmenge der Daten mit
+dem Wert $v$ und $|S|$ die Anzahl der Elemente im Datensatz.
+
+\noindent Alternativ wird auch der \textbf{Gini-Index} verwendet:
+
+\begin{equation}
+Gini(S) = 1 - \sum_{c=1}^{C} p_c^2
+\end{equation}
+
+\noindent Das Trainingsverfahren wählt jeweils den Split, der die größte
+Reduktion der Unreinheit (z.\,B.\ Entropie oder Gini) bewirkt.
+Dieser Prozess wird rekursiv fortgesetzt, bis ein Abbruchkriterium
+erreicht wird, beispielsweise:
+
+\begin{itemize}
+\item maximale Baumtiefe erreicht
+\item minimale Anzahl von Datenpunkten pro Knoten
+\item keine weitere Verbesserung durch Splits
+\end{itemize}
+
+
+\subsubsection{Varianten von Entscheidungsbäumen}
+
+Es existieren verschiedene Varianten von Entscheidungsbaum-Algorithmen,
+die sich hauptsächlich in den verwendeten Split-Kriterien und der
+Baumkonstruktion unterscheiden.
+
+\begin{itemize}
+
+
+\item \textbf{CART (Classification and Regression Trees)}:  
+Ein grundlegender Entscheidungsbaum-Algorithmus, der sowohl für
+Klassifikations- als auch Regressionsaufgaben eingesetzt werden kann.
+CART verwendet typischerweise den Gini-Index als Split-Kriterium
+und erzeugt binäre Bäume. Viele moderne Ensembleverfahren basieren
+auf diesem Baumtyp als Basismodell \cite{rutkowski2014cart}.
+
+\item \textbf{Bagging (Bootstrap Aggregating)}:  
+Beim Bagging werden mehrere Entscheidungsbäume auf verschiedenen
+zufällig gezogenen Teilmengen des Trainingsdatensatzes trainiert.
+Die Vorhersagen der einzelnen Modelle werden anschließend kombiniert,
+z.\,B.\ durch Mehrheitsentscheidung bei Klassifikation. Dadurch wird
+insbesondere die Varianz des Modells reduziert \cite{hastie2009introduction}.
+
+\item \textbf{Random Forest}:  
+Random Forest ist eine Erweiterung des Bagging-Verfahrens. Zusätzlich
+zur zufälligen Auswahl von Trainingsdaten wird bei jedem Split nur
+eine zufällige Teilmenge der verfügbaren Merkmale betrachtet.
+Dadurch werden die einzelnen Bäume stärker voneinander unabhängig,
+was die Generalisierungsfähigkeit des Gesamtmodells verbessert \cite{hastie2009introduction}.
+
+\item \textbf{Boosting}:  
+Beim Boosting werden mehrere schwache Lernmodelle sequenziell
+trainiert. Jeder neue Baum konzentriert sich dabei stärker auf die
+Datenpunkte, die von den vorherigen Modellen falsch klassifiziert
+wurden. Bekannte Boosting-Verfahren sind beispielsweise
+\textit{AdaBoost} \cite{schapire2013explaining} oder \textit{Gradient Boosting}
+\cite{natekin2013gradient}. Diese Methoden
+führen häufig zu sehr leistungsfähigen Modellen, da sie Fehler
+schrittweise korrigieren.
+
+\end{itemize}
+
+
+\subsubsection{Vor- und Nachteile}
+
+Entscheidungsbäume besitzen mehrere Vorteile. Sie sind leicht
+interpretierbar und können aufgrund ihrer baumartigen Struktur
+anschaulich visualisiert werden. Zudem sind sie in der Lage,
+nichtlineare Zusammenhänge zwischen Merkmalen und Zielvariablen
+zu modellieren. Entscheidungsbäume können sowohl mit numerischen
+als auch mit kategorialen Merkmalen arbeiten und erfordern in der
+Regel nur wenig Datenvorverarbeitung \cite{hastie2009introduction}.
+
+\noindent Zu den Nachteilen gehört jedoch, dass Entscheidungsbäume insbesondere
+bei großer Baumtiefe zu Overfitting neigen können. Darüber hinaus
+können bereits kleine Änderungen im Trainingsdatensatz zu deutlich
+unterschiedlichen Baumstrukturen führen, was die Stabilität des
+Modells beeinträchtigt. Einzelne Entscheidungsbäume besitzen daher
+häufig eine geringere Vorhersagegenauigkeit als Ensemblemethoden
+wie Random Forest oder Boosting-Verfahren.
+
+
+\subsection{Field-Programmable Gate Arrays (FPGAs)}
+In diesem Abschnitt werden die grundlegenden Konzepte von \ac{FPGA} erläutert,
+um die Motivation für die Implementierung von Machine Learning Algorithmen auf dieser Hardwareplattform zu verdeutlichen.
+\subsubsection{\ac{ASIC} vs \ac{FPGA}}
+
+Moderne elektronische Systeme basieren auf integrierten Schaltkreisen
+(Integrated Circuits, ICs), bei denen eine große Anzahl elektronischer
+Bauelemente wie Transistoren auf einem einzelnen Siliziumchip integriert
+werden. Diese Transistoren können als digitale Schalter betrachtet werden,
+die zwischen zwei Zuständen (0 und 1) wechseln und somit die Grundlage
+digitaler Logik bilden.
+
+\noindent Eine spezielle Form solcher integrierten Schaltkreise sind sogenannte
+\ac{ASIC}. Dabei handelt es sich um
+Chips, die für eine bestimmte Anwendung oder Funktion entworfen und
+optimiert werden. \ac{ASIC}s kommen in zahlreichen Alltagsgeräten zum Einsatz,
+beispielsweise in Smartphones, Computern, Haushaltsgeräten oder
+Unterhaltungselektronik. Durch ihre anwendungsspezifische Auslegung können
+\ac{ASIC}s eine sehr hohe Leistung, Energieeffizienz und Integrationsdichte
+erreichen.
+
+\noindent Die Entwicklung eines \ac{ASIC} ist jedoch mit erheblichen Kosten verbunden.
+Neben dem eigentlichen Entwurf fallen sogenannte Non-Recurring Engineering
+(NRE)-Kosten an, die unter anderem die Entwicklung des Designs, die
+Erstellung der Maskensätze für die Chipfertigung sowie umfangreiche
+Verifikationsprozesse umfassen. Diese Kosten können bei modernen
+Halbleitertechnologien mehrere Millionen Dollar betragen. Daher lohnt sich
+die Entwicklung eines \ac{ASIC} in der Regel nur bei sehr großen
+Produktionsmengen.
+
+\noindent \ac{FPGA}s stellen eine flexible Alternative
+zu \ac{ASIC} dar. Während ein ASIC nach der Herstellung festgelegt ist,
+können \ac{FPGA}s nachträglich vom Anwender programmiert und bei Bedarf erneut
+konfiguriert werden. Dadurch entfallen teure Maskensätze und Änderungen am
+Design können relativ einfach umgesetzt werden. Obwohl die Stückkosten
+eines \ac{FPGA} typischerweise höher sind als die eines \ac{ASIC}, ermöglicht die
+Wiederprogrammierbarkeit eine deutlich schnellere und kostengünstigere
+Entwicklung komplexer digitaler Systeme \cite{bruno2021fpga}.
+
+
+\subsubsection{Grundlegende Architektur eines \ac{FPGA}}
+In Abbildung \ref{fig:fpga_architektur} sieht man die grundlegende Architektur eines \ac{FPGA} \cite{kuon2008fpga}. 
+Ein \ac{FPGA} besteht aus mehreren zentralen Bausteinen, die zusammenarbeiten, um digitale Schaltungen flexibel und programmierbar umzusetzen. Im Folgenden werden 
+die wichtigsten Komponenten beschrieben:
+
+\begin{itemize}
+    \item \textbf{Configurable Logic Blocks (CLB):}  
+    CLBs sind die „Arbeitsbereiche“ des \ac{FPGA}s, in denen die eigentliche Logik 
+    berechnet wird. Jeder Block besteht typischerweise aus Look-Up Tables (LUTs), 
+    Flip-Flops und Multiplexern. LUTs erlauben es, verschiedene kombinatorische 
+    Logikfunktionen abzubilden, während Flip-Flops genutzt werden, um Zustände zu 
+    speichern und damit auch sequentielle Logik abzubilden. 
+    
+    \item \textbf{Interconnect Wires (Verbindungsleitungen):}  
+    Die einzelnen Logikblöcke sind über ein Netzwerk aus horizontalen und vertikalen 
+    Leitungen miteinander verbunden. Dieses Routing-Netzwerk sorgt dafür, dass 
+    Signale von einem Baustein zum anderen übertragen werden können. 
+    
+    \item \textbf{Switch Matrix (Schaltmatrix):}  
+    An den Kreuzungen der Leitungen befinden sich programmierbare Schaltmatrizen. 
+    Sie funktionieren wie kleine Schalterknoten und entscheiden, welche Leitungen 
+    miteinander verbunden werden. So kann man die verschiedenen Logikblöcke je 
+    nach Bedarf flexibel verschalten.
+    
+    \item \textbf{I/O Banks (Eingangs-/Ausgangsblöcke):}  
+    Die I/O-Bänke sitzen meist am Rand des \ac{FPGA}s und stellen die Verbindung 
+    nach außen her. Sie sind dafür zuständig, Daten mit externen Komponenten 
+    auszutauschen und können je nach Anforderung auf unterschiedliche Spannungspegel 
+    und Kommunikationsstandards eingestellt werden.
+\end{itemize}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{img/fpga_arch.png}
+    \caption{Grundlegende Architektur eines \ac{FPGA}s. Die Hauptkomponenten umfassen die Logikblöcke, die Verbindungsnetzwerke und die Ein-/Ausgabe-Blocks.}
+    \label{fig:fpga_architektur}
+\end{figure}
+
+\noindent Während die zuvor beschriebene Architektur die grundlegenden strukturellen Prinzipien
+von \ac{FPGA}s darstellt, erfordert die praktische Umsetzung digitaler Systeme eine 
+konkrete Hardwareplattform, auf der diese programmierbaren Ressourcen genutzt 
+werden können. Im Rahmen dieser Arbeit erfolgt die Implementierung und Evaluierung 
+auf dem VPK120 Versal Evaluation Kit \ref{fig:vpk120}. Im folgenden Abschnitt wird 
+das Board näher vorgestellt.
+
+\subsubsection{Versal Premium Architektur}
+
+Die Versal-Architektur ist im Grunde eine Weiterentwicklung des klassischen \ac{FPGA} Konzepts. 
+Statt nur aus programmierbaren Logikbausteinen zu bestehen, verfolgt AMD mit Versal das Konzept von \ac{ACAP}. 
+Hierbei werden programmierbare Logikelemente, integrierte Prozessor-Subsysteme und spezialisierte Hardwarebeschleuniger auf einer Plattform kombiniert.
+\noindent Ein wichtiges Element ist das integrierte \ac{NoC}. 
+Das \ac{NoC} sorgt dafür, dass die verschiedenen Rechenblöcke schnell und effizient miteinander kommunizieren können. 
+Dank dieser Infrastruktur können mehrere Recheneinheiten gleichzeitig arbeiten.
+
+\noindent Für die Umsetzung der Algorithmen in dieser Arbeit wird das VPK120 Versal Premium Evaluation Kit (siehe Abbildung \ref{fig:vpk120}) verwendet. 
+Die wichtigsten Komponenten dieser Plattform sind unter anderem \cite{amd_vpk120}:
+
+\begin{itemize}
+
+\item \textbf{Versal Premium \ac{ACAP}:}
+Im Zentrum des Boards steht ein Versal Premium \ac{ACAP}, 
+das programmierbare Logik, heterogene Recheneinheiten (\ac{AI}- und \ac{DSP}-Engines) 
+sowie ein integriertes Prozessorsubsystem in einer adaptiven 
+Architektur zusammenführt.
+
+
+\item \textbf{DDR4 Speicher:}
+Externer Hauptspeicher. Dieser wird für die Speicherung von Daten verwendet.
+
+\item \textbf{High-Speed Interfaces:}
+Das Board verfügt über mehrere Hochgeschwindigkeitsschnittstellen, 
+die beispielsweise für Netzwerk- oder Datenübertragungsanwendungen 
+genutzt werden können.
+
+\item \textbf{Debug- und Programmierinterfaces:}
+JTAG- und USB-Schnittstellen ermöglichen die Konfiguration, 
+Programmierung und das Debugging der implementierten Hardware.
+\end{itemize}
+
+\noindent Aufbauend auf den beschriebenen algorithmischen und architekturellen 
+Grundlagen wird im folgenden Kapitel die konkrete Implementierung auf 
+der Versal-Plattform beschrieben.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\textwidth]{img/versal.jpg}
+    \caption{VPK120 Versal Premium Evaluation Kit}
+    \label{fig:vpk120}
+\end{figure}
+
+\section{Implementierung}
+\subsection{Projektplanung}
+Der gewählte Entwicklungsprozess folgt dem industriellen Standard für die 
+Umsetzung von Algorithmen auf \ac{FPGA}s \cite{codilime_hls_2023}. Dieser Ansatz 
+basiert sich auf einer strukturiertes Überführung von algorithmischen Beschreibungen 
+in hardwarebeschleunigte Implementierungen.
+
+\noindent Zunächst erfolgt die Modellierung der Algorithmen auf hoher 
+Abstraktionsebene (C/C++), gefolgt von der automatischen Generierung von 
+Hardwarebeschreibungen mittels High-Level Synthesis. Anschließend werden 
+die erzeugten Hardwaremodule in ein vollständiges Systemdesign integriert 
+und schließlich auf der Zielhardware implementiert und validiert.
+
+\noindent Im Rahmen dieser Arbeit wird dieser Workflow mit der AMD Versal Toolchain 
+umgesetzt, welche die Tools Vitis Unified IDE sowie die Vivado Design Suite 
+umfasst. Der konkrete Entwicklungsprozess und die verwendeten Werkzeuge 
+werden im folgenden Abschnitt näher beschrieben.
+
+\subsection{Entwicklungsprozess und Toolchain}
+\noindent Im Folgenden werden die einzelnen Schritte des 
+Entwicklungsprozesses detailliert beschrieben:
+
+\begin{itemize}
+
+\item \textbf{Vitis Unified IDE (\ac{HLS}-Entwicklung):} \\
+Zur Erstellung der Hardwarebeschleuniger wurde der High-Level-Synthesis-Ansatz (\ac{HLS}) 
+in der Vitis Unified IDE verwendet. Hierbei werden algorithmische C/C++-Modelle analysiert, 
+optimiert und in synthesefähige \ac{RTL}-Beschreibungen übersetzt \cite{codilime_hls_2023}.
+
+\item \textbf{Vivado Design Suite (Systemintegration):} \\
+Die aus der \ac{HLS}-Stufe generierten \ac{IP}-Kerne (Intellectual Property Cores) werden in Vivado in ein vollständiges 
+\ac{SoC}-Design eingebettet. Ein \ac{IP}-Core ist dabei ein vorentwickeltes, wiederverwendbares Hardwaremodul mit einer klar 
+definierten Funktion und standardisierten Schnittstellen, das als Baustein in größeren \ac{FPGA}- oder \ac{SoC}-Designs 
+verwendet werden kann. Dabei werden die IPs über \ac{AXI}-Schnittstellen mit weiteren 
+Modulen (z.\,B. Processing System (\ac{PS}), Speichercontrollern oder dem \ac{AXI}-\ac{DMA}) verbunden und zu einem 
+lauffähigen Hardwaredesign zusammengestellt \cite{amd_vivado_ip_ug896_2024}.
+
+\item \textbf{Vitis Unified IDE (Test und Deployment):} \\
+Nach der Hardwaregenerierung wird das Design in der Vitis-Umgebung getestet und auf 
+das VPK120 geladen. Über diese Plattform erfolgt die Integration der Softwarekomponenten, 
+das Laden des Bitstreams sowie die Verifikation der Funktionalität der implementierten 
+Machine Learning Algorithmen auf der Zielhardware.
+
+\item \textbf{Tera Term:} \\
+Für die Visualisierung der Programmausgaben und die Interaktion mit der Hardware während der Laufzeit kam Tera Term zum Einsatz. 
+Als Terminal-Emulator ermöglicht das Tool die Anzeige von Log-Nachrichten, Fehlermeldungen und Statusinformationen 
+sowie die Kommunikation mit dem \ac{SoC} über die serielle UART-Schnittstelle
+\cite{teraterm_project}.
+
+\end{itemize}
+
+\begin{figure}[ht]
+    \centering
+    \begin{tikzpicture}[
+        node distance=1.5cm,
+        block/.style={rectangle, draw, fill=blue!10, text width=5cm, text centered, rounded corners, minimum height=1.2cm, font=\small},
+        arrow/.style={thick, -{Stealth[scale=1.2]}}
+    ]
+
+    % Nodes
+    \node (hls) [block] {\textbf{Vitis Unified IDE (\ac{HLS})} \\ C/C++ Modelle $\rightarrow$ \ac{RTL} Description};
+    
+    \node (vivado) [block, below=of hls] {\textbf{Vivado Design Suite} \\ Systemintegration, \ac{AXI}-Interconnect, \ac{IP}-Kerne};
+    
+    \node (vitis) [block, below=of vivado] {\textbf{Vitis Unified IDE} \\ Software-Integration \& Verifikation};
+    
+    \node (hw) [block, below=of vitis, fill=green!10] {\textbf{VPK120 Hardware} \\ Deployment \& \ac{ML} Execution};
+
+    % Arrows
+    \draw [arrow] (hls) -- node[right, font=\scriptsize] {Generated \ac{IP}-Cores} (vivado);
+    \draw [arrow] (vivado) -- node[right, font=\scriptsize] {.XSA / Bitstream} (vitis);
+    \draw [arrow] (vitis) -- node[right, font=\scriptsize] {Hardware Loading} (hw);
+
+    \end{tikzpicture}
+    \caption{Der AMD Versal Entwicklungsprozess von \ac{HLS} bis zum Deployment.}
+    \label{fig:vitis_flow}
+\end{figure}
+\noindent Abbildung~\ref{fig:vitis_flow} zeigt den vollständigen Ablauf von der 
+algorithmischen Entwicklung bis zur hardwarebeschleunigten Ausführung. In den folgenden Abschnitten 
+werden die einzelnen Schritte detailliert beschrieben.
+
+
+
+\subsection{High-Level synthesis (\ac{HLS})}
+\subsubsection{Grundlagen}
+High-Level Synthesis (\ac{HLS}) ist ein automatisierter Prozess, 
+bei dem eine algorithmische Beschreibung eines Systems, 
+typischerweise in einer Hochsprache wie C oder C++, in eine hardwarebeschreibende 
+Sprache \ac{HDL} wie Verilog oder VHDL übersetzt wird. Mit diesem Ansatz ist es möglich, 
+komplexe Algorithmen auf einer höheren Abstraktionsebene zu entwerfen, 
+ohne sich direkt mit den Details der Hardwarebeschreibung auseinandersetzen zu müssen \cite{amd_vitis_hls_ug1399}.
+Diese Phase wurde mit der Vitis Unified IDE durchgeführt. Der workflow der \ac{HLS}-Entwicklung umfasst mehrere Schritte:
+\begin{itemize}
+\item \textbf{Algorithmische Modellierung:}
+Zunächst wird der zu implementierende Algorithmus in einer Hochsprache (z.\,B.\ C/C++) beschrieben. 
+Dabei sollten bereits Überlegungen zur Parallelisierung und Datenflussoptimierung angestellt werden, 
+um die spätere Hardwareeffizienz zu maximieren. Vitis bietet hierfür spezielle Bibliotheken und pragmas, 
+die die \ac{HLS}-Optimierung unterstützen \cite{amd_vitis_hls_allocation}. Die Eingabe für die \ac{HLS}-Phase besteht 
+typischerweise aus drei Hauptkomponenten:
+\begin{itemize}
+        \item \textbf{Synthesefähiger C/C++-Code:} Die algorithmische Beschreibung des Programs.
+        \item \textbf{C/C++-Testbench:} Eine Testumgebung, um die Funktionalität des Algorithmus vor der Synthese zu verifizieren.
+        \item \textbf{Directives / Pragmas:} Optimierungsanweisungen (z.B. für Pipelining, Unrolling, Array-Partitionierung), die steuern, wie die Hardware generiert wird, ohne den Quellcode selbst zu verändern.
+\end{itemize} 
+
+\item \textbf{C-Simulation:} 
+In diesem Schritt wird der algorithmische C/C++-Code funktional simuliert, 
+unter Verwendung der definierten Testbench und aller bereitgestellten Eingabedaten. 
+Zusätzlich wird der Code Analyzer ausgeführt, um potenzielle logische oder 
+Performance-Probleme frühzeitig zu erkennen.
+
+\item \textbf{C-Synthese:} 
+Die C-Synthese transformiert den beschriebenen Algorithmus in eine 
+Register-Transfer-Level (\ac{RTL})-Darstellung, die den datenfluss und die Kontrolllogik der Hardware beschreibt 
+\cite{wiki:registertransferebene}.
+Nach der Synthese werden verschiedene Berichte bereitgestellt, die Ressourcennutzung, Timing und 
+Optimierungsmöglichkeiten dokumentieren.
+
+\item \textbf{C/\ac{RTL} Co-Simulation:} 
+In dieser Phase wird der generierte \ac{RTL}-Code im Rahmen einer Co-Simulation 
+mit der ursprünglichen C-Beschreibung getestet. Die Software-Testbenches 
+werden wiederverwendet, um die funktionale Äquivalenz zwischen dem 
+Hardwaremodell und dem algorithmischen Modell zu überprüfen.
+
+\item \textbf{Packaging:} 
+Nach erfolgreicher Verifikation wird das \ac{HLS}-Modul als Vivado \ac{IP} (.zip) 
+verpackt und aus dem synthetisierten \ac{RTL}-Design 
+exportiert. Dabei werden automatisch \ac{AXI}-Schnittstellen, Takt- und Reset-Signale 
+sowie Metadaten generiert, sodass die Komponente in übergeordneten 
+Systemdesigns eingesetzt werden kann.
+
+\item \textbf{Implementierung:} 
+In diesem Schritt werden die Vivado-Synthese und die Implementierung ausgeführt, 
+um die Ressourcennutzung und Timing-Berichte 
+des vollständigen Systemdesigns zu erhalten. Die erstellten Berichte 
+dokumentieren detailliert die \ac{FPGA} Ressourcen, die Taktpfade und die 
+Leistungscharakteristika des Designs. Der resultierende Bitstream 
+kann anschließend auf der 
+Zielhardware geladen und verifiziert werden.
+\end{itemize}
+
+\subsubsection{Architekturrelevante Konzepte der \ac{HLS}}
+\noindent In \ac{HLS} stehen verschiedene Optimierungsstrategien 
+zur Verfügung, um Softwarebeschreibungen effizient in Hardware umzusetzen. In diesem Abschnitt 
+werden die wichtigsten Konzepte vorgestellt, die in dieser Arbeit verwendet wurden.
+
+\paragraph{Schnittstellen und \ac{AXI}-Protokolle} \mbox{}\\
+
+\noindent Ein wichtiger Bestandteil bei der \ac{HLS}-basierten Hardwareentwicklung ist die Definition 
+der externen Schnittstellen. Sie legen fest, wie Daten zwischen dem \ac{FPGA} und der umgebenden 
+Systemarchitektur ausgetauscht werden. In Vitis wird diese Zuordnung über das Pragma 
+\texttt{\#pragma \ac{HLS} INTERFACE} definiert, das Funktionsargumente auf physikalische 
+Schnittstellen abbildet.
+
+\noindent Dabei kommen \ac{AXI}-Protokolle zum Einsatz, da sie eine standardisierte 
+Kommunikation zwischen den einzelnen Hardwarekomponenten erstellen. In diesem Projekt wurden 
+hauptsächlich zwei Varianten berücksichtigt:
+
+\begin{itemize}
+    \item \textbf{AXI4-Stream:} Dieses Protokoll ist für kontinuierliche Datenströme ausgelegt. 
+    Es überträgt Daten ohne Adressierung und erlaubt dadurch hohe Durchsatzraten bei geringer 
+    Latenz. 
+    Wichtige Signale im AXI4-Stream sind:
+    \begin{itemize}
+        \item \textbf{\texttt{tdata}} – enthält die Nutzdaten.
+        \item \textbf{\texttt{tlast}} – markiert das letzte Element eines Datenpakets, sodass die Pipeline weiß, wann eine Inferenz gestartet werden kann.  
+        \item \textbf{\texttt{tvalid}} – zeigt an, dass \texttt{tdata} gültige Daten enthält.  
+        \item \textbf{\texttt{tready}} – signalisiert vom Empfänger, dass er bereit ist, Daten zu empfangen, und ermöglicht somit Handshaking-basiertes Flusskontrollverfahren.
+    \end{itemize}
+    \noindent Vitis \ac{HLS} stellt hierfür das Template \texttt{ap\_axis} bereit, das all diese Signale kapselt und die Nutzung in C++ erleichtert.  
+Die konkrete Anwendung dieses Templates in der Top-Level-Funktion \texttt{askModel()} wird in Abschnitt~\ref{sec:axi_stream_template} gezeigt.
+    \item \textbf{AXI4-Lite:} Im Gegensatz dazu handelt es sich hierbei um ein einfaches, 
+    adressbasiertes Protokoll mit geringer Bandbreite. Es wird vor allem zur Steuerung und
+    Konfiguration von Hardwaremodulen eingesetzt, beispielsweise zum Setzen von Parametern 
+    oder zum Starten von Berechnungen.
+\end{itemize}
+
+\noindent Ein typischer Ausschnitt aus dem \ac{HLS}-Code sieht dabei wie folgt aus:
+\begin{verbatim}
+#pragma HLS INTERFACE axis port=input_stream
+#pragma HLS INTERFACE s_axilite port=control_param
+\end{verbatim}
+
+\noindent Auf diese Weise wird festgelegt, wie die Funktion später als Hardwaremodul in ein 
+größeres System integriert werden kann.
+
+\paragraph{Steuerung der Hardwaregenerierung durch Pragmas} \mbox{}\\
+
+\noindent Während C/C++-Code grundsätzlich eine sequentielle Ausführung beschreibt, erzeugt 
+\ac{HLS} daraus eine parallele Hardwarearchitektur. Ohne zusätzliche Anweisungen wird diese 
+Transformation oft eher konservativ durchgeführt.
+
+\noindent Zur gezielten Steuerung des Syntheseprozesses bietet \ac{HLS} auch hier die Möglichkeit, 
+entsprechende \textit{Pragmas} einzusetzen.
+
+\medskip
+\noindent\textbf{Pipelining und Parallelität:}
+
+\noindent Eine der wichtigsten Optimierungstechniken in der \ac{HLS} ist das \textit{Pipelining}. 
+Dabei wird der Algorithmus in mehrere aufeinanderfolgende Verarbeitungsschritte zerlegt, die 
+parallel ablaufen können.
+
+\noindent Das Pipelining wird in Vitis \ac{HLS} über \texttt{\#pragma \ac{HLS} PIPELINE} aktiviert und 
+wird über die Angabe des \textit{Initiation Interval (II)} gesteuert. Dieser Parameter
+beschreibt, nach wie vielen Taktzyklen neue Daten in die Pipeline eingespeist werden können. 
+Ein Wert von \texttt{II = 1} bedeutet, dass in jedem Zyklus ein neues Datenelement verarbeitet 
+wird.
+
+\noindent Ohne Pipelining müsste jede Iteration eines Algorithmus vollständig abgeschlossen 
+werden, bevor die nächste beginnen kann.
+\noindent Neben dem Pipelining existieren weitere Techniken wie \textit{Loop Unrolling} oder 
+\textit{Array Partitioning}, die noch mehr Parallelität ermöglichen. Diese wurden in dieser 
+Arbeit jedoch nicht weiter betrachtet, da der Fokus auf der streamingbasierten Verarbeitung liegt.
+
+\subsubsection{Anwendung auf die Implementierung von den Algorithmen}
+Nach der Festlegung des allgemeinen Workflows wurde dieser für die spezifische Implementierung 
+der Logistischen Regression und des Entscheidungsbaums auf dem VPK120-Board angewendet. 
+Wie bereits erwähnt, wurden die Algorithmen in C++ implementiert und mit spezifischen \ac{HLS}-Pragmas optimiert.
+Die Herausforderung besteht in der effizienten Überführung von  
+sequenziellen C++-Codes in parallele Hardware-Strukturen (siehe Listings 
+\ref{lst:top_function}–\ref{lst:collector}). In diesem Abschnitt werden die wichtigsten Aspekte der \ac{HLS}-Implementierung erläutert.
+
+\paragraph{Schnittstellenarchitektur und Konfiguration} \mbox{}\\
+
+\noindent Wie bereits beschrieben, erfolgt die Kommunikation zwischen dem \ac{FPGA} und der Host-Software über \ac{AXI}-Schnittstellen.
+Dabei wurden zwei Haupttypen von Schnittstellen definiert:
+
+\begin{itemize}
+
+\item \textbf{AXI4-Stream (\texttt{axis}):}  
+Die Ports \texttt{streamBuffer\_input} und \texttt{streamBuffer\_output} ermöglichen den kontinuierlichen Datenfluss der Features. Anders als bei speicherbasierten Schnittstellen erfolgt kein Adresszugriff; die Daten fließen direkt durch den Beschleuniger.
+
+\item \textbf{AXI4-Lite (\texttt{s\_axilite}):}  
+Über diese Schnittstelle wird der Beschleuniger konfiguriert. Der Parameter \texttt{use\_logreg} dient als Steuersignal, mit dem die Host-Software zwischen den Algorithmen umschalten kann, ohne den \ac{FPGA} neu zu konfigurieren (siehe Listing \ref{lst:top_function}).
+
+\end{itemize}
+
+\paragraph{Hardware-Transformation durch \ac{HLS}-Pragmas} \mbox{}\\
+
+\noindent Zur effizienten Übersetzung des C++-Codes in Logikgatter und Register wurden spezifische \textit{Pragmas} eingesetzt. Diese steuern den Syntheseprozess, ohne die algorithmische Logik zu verändern (siehe Listings \ref{lst:top_function}, \ref{lst:forward}):
+
+\begin{itemize}
+\item \textbf{\texttt{\#pragma \ac{HLS} INTERFACE}}  
+wandelt die Funktionsargumente der Top-Level-Funktion \texttt{askModel()} in die physikalischen \ac{AXI}-Schnittstellen um. 
+So fließen Eingabe- und Ausgabe-Datenströme direkt über AXI4-Stream, während Steuerparameter über AXI4-Lite konfiguriert werden.
+
+\item \textbf{\texttt{\#pragma \ac{HLS} PIPELINE II=1}}
+wie  in \texttt{askModel()} angewendet,
+ermöglicht, dass die Verarbeitung eines Datenelements im Beschleuniger beginnt, bevor das vorherige vollständig berechnet ist. 
+
+
+\item \textbf{\texttt{\#pragma \ac{HLS} INLINE}}  
+wird in den Funktionsaufrufen wie \texttt{forward()} genutzt, um die Funktion direkt in den Top-Level-Code einzufügen. 
+Dadurch werden Funktionsaufrufe überbrückt, der kritische Pfad verkürzt und die Pipeline besser ausgelastet.
+\end{itemize}
+
+\paragraph{Algorithmische Umsetzung} \mbox{}\\
+
+\noindent Die beiden implementierten Machine Learning Modelle unterscheiden sich in ihrer 
+algorithmischen Struktur und Umsetzung im C++-Code (siehe Listings \ref{lst:forward}, \ref{lst:decision_tree}):
+
+\begin{itemize}
+
+\item \textbf{Logistische Regression:}  
+Die logistische Regression wird durch eine lineare Kombination der Eingabefeatures 
+mit anschließender Anwendung der Sigmoid-Funktion realisiert:
+\[
+\frac{1}{1 + e^{-z}}
+\]
+Zur Berechnung der Exponentialfunktion wird die \ac{HLS}-Bibliothek \texttt{hls\_math.h} verwendet, 
+insbesondere die Funktion \texttt{hls::expf()} (Listing \ref{lst:forward}).
+
+\item \textbf{Entscheidungsbaum:}  
+Der Entscheidungsbaum wird als verschachtelte \texttt{if-else}-Struktur implementiert, 
+bei der die Eingabefeatures schrittweise mit Schwellwerten verglichen werden(Listing \ref{lst:decision_tree}).
+
+\end{itemize}
+
+\paragraph{Datenakkumulation und Zustandssteuerung} \mbox{}\\
+\label{sec:axi_stream_template}
+
+\noindent Da Machine Learning Modelle einen vollständigen Featurevektor benötigen, die Daten jedoch sequenziell über AXI4-Stream eintreffen, implementiert \texttt{collectDataUnified} die Akkumulation der Features. \texttt{static}-Variablen speichern den Zustand über mehrere Funktionsaufrufe, bis der vollständige Vektor vorliegt und die Inferenz ausgelöst wird (Listing \ref{lst:collector}).
+
+\noindent Als Datentyp für die Stream-Eingabe wird die 
+folgende Definition verwendet:
+\begin{verbatim}
+typedef ap_axis<32, 2, 5, 6> axisData;
+\end{verbatim}
+
+\noindent Der \texttt{ap\_axis}-Typ beschreibt ein AXI4-Stream-Datenpaket 
+mit zusätzlichen Steuer- und Statussignalen \cite{amdapaxis}. Die einzelnen 
+Template-Parameter geben dabei an:
+\begin{itemize}
+    \item \textbf{32} – die Breite des eigentlichen Datenworts in Bit,
+    \item \textbf{2} – die Breite des \texttt{user}-Signals für benutzerspezifische Metadaten,
+    \item \textbf{5} – die Breite des \texttt{id}-Signals, das zur Identifikation mehrerer Streams dient,
+    \item \textbf{6} – die Breite des \texttt{dest}-Signals, das den Zielport bzw. die Zieladresse im System angibt.
+\end{itemize}
+
+\noindent Die Datenrepräsentation erfolgt mittels eines Union-Konstrukts,
+da der \texttt{ap\_axis}-Datentyp auf Ganzzahlen basiert, die Modelle jedoch mit Fließkommazahlen arbeiten \cite{pieper2023}.
+
+
+\begin{verbatim}
+union {
+    unsigned int ival; // Ganzzahlrepräsentation
+    float fval;        // Gleitkommarepräsentation
+} fpint;
+\end{verbatim}
+
+\noindent Durch diese Implementierung wird das Konzept des
+\textit{Type Punning} realisiert \cite{stbuehler2014type}, bei dem das Bitmuster 
+einer Zahl direkt in einem anderen Typ interpretiert wird. 
+
+
+\begin{figure}[ht]
+    \centering
+    \resizebox{\textwidth}{!}{
+        \begin{tikzpicture}[node distance=1.2cm and 0.8cm,
+            block/.style={rectangle, draw, fill=blue!5, text width=2.8cm, text centered, rounded corners, minimum height=1cm, font=\small},
+            logic/.style={diamond, draw, fill=orange!5, text width=2.2cm, text centered, inner sep=0pt, font=\footnotesize},
+            io/.style={trapezium, trapezium left angle=70, trapezium right angle=110, draw, fill=gray!10, text width=2cm, text centered, font=\small},
+            arrow/.style={thick, -{Stealth}}]
+
+        \node (in) [io] {\ac{AXI}-Stream In};
+        \node (union) [block, right=of in] {\textbf{Union (fpint)} \\ Int $\rightarrow$ Float};
+        \node (fsm) [block, right=of union, fill=yellow!10] {\textbf{Collector} \\ Accumulate $x_i$};
+        \node (switch) [logic, below=of fsm, yshift=-0.5cm] {Mode: \\ \texttt{use\_logreg}};
+        \node (lr) [block, below left=of switch, xshift=0.5cm] {\textbf{Logistic Reg.} };
+        \node (dt) [block, below right=of switch, xshift=-0.5cm] {\textbf{Decision Tree}};
+        \node (out) [io, below=of switch, yshift=-2.5cm] {\ac{AXI}-Stream Out};
+        \draw [arrow] (in) -- (union);
+        \draw [arrow] (union) -- (fsm);
+        \draw [arrow] (fsm) -- (switch);
+        \draw [arrow] (switch) -| (lr);
+        \draw [arrow] (switch) -| (dt);
+        \draw [arrow] (lr) |- (out);
+        \draw [arrow] (dt) |- (out);
+        \node (lite) [io, fill=red!5, left=of switch, xshift=-2cm] {\ac{AXI}-Lite};
+        \draw [arrow, dashed] (lite) -- (switch);
+        \end{tikzpicture}
+    }
+    \caption{Darstellung der Hardware-Architektur des Beschleunigers.}
+    \label{fig:ml_architecture_compact}
+\end{figure}
+
+\subsubsection{Implementierungsstruktur des \ac{HLS}-Kerns}
+In diesem Abschnitt wird die konkrete Implementierung des \ac{HLS}-Kerns beschrieben 
+und die wichtigsten Funktionen erläutert (Top-Level Funktion und Test-Bench).
+Die Abbildung~\ref{fig:ml_architecture_compact} zeigt die vereinfachte Architektur des implementierten Beschleunigers, bestehend aus der Datenakkumulation, der Auswahl zwischen den Modellen und der Ausgabe 
+der Ergebnisse über \ac{AXI}-Stream.
+\paragraph{Top-Level Funktion} \mbox{}\\
+
+\noindent Die Top-Level-Funktion definiert die externen Schnittstellen des Hardwaremoduls und dient als Einstiegspunkt für die \ac{HLS}-Synthese. 
+In der vorliegenden Implementierung übernimmt dies die Funktion \texttt{askModel()}, welche Eingabe- und Ausgabedatenströme 
+sowie die Konfigurationsschnittstelle festlegt (Listing \ref{lst:top_function}). 
+
+
+\begin{lstlisting}[caption={Top-Level Funktion des \ac{HLS}-Kerns}, label={lst:top_function}]
+void askModel(
+    hls::stream<axisData> &streamBuffer_input,
+    hls::stream<axisData> &streamBuffer_output,
+    int use_logreg
+) {
+#pragma HLS INTERFACE axis port=streamBuffer_input
+#pragma HLS INTERFACE axis port=streamBuffer_output
+#pragma HLS INTERFACE s_axilite port=use_logreg
+#pragma HLS INTERFACE s_axilite port=return
+
+    axisData element_Input, element_Output;
+    fpint iData, oData;
+    int numberOfElements = 0;
+    float returnValue = 0.0f;
+
+    setBufferElementStdValues(element_Output);
+
+    do {
+#pragma HLS PIPELINE II=1
+        streamBuffer_input.read(element_Input);
+        iData.ival = element_Input.data;
+
+        returnValue = collectDataUnified(
+            iData.fval,
+            numberOfElements,
+            use_logreg
+        );
+
+        if (returnValue > -1.0f) {
+            oData.fval = returnValue;
+            element_Output.data = oData.ival;
+            element_Output.last = element_Input.last;
+            streamBuffer_output.write(element_Output);
+        }
+
+    } while (!element_Input.last);
+}
+\end{lstlisting}
+\noindent wie bereits erwähnt, implementiert die Top-Level-Funktion
+eine Streaming-Architektur, bei der Eingabedaten sequenziell über 
+AXI4-Stream empfangen werden. Sobald ein vollständiger Featurevektor vorliegt, 
+wird das entsprechende Machine Learning Modell ausgeführt und das Ergebnis 
+über den Ausgangsstrom zurückgegeben.
+
+\paragraph{Implementierung der Modelle}\mbox{}\\
+
+\noindent Die Berechnung der Modelle erfolgt in separaten Funktionen:
+
+\begin{lstlisting}[caption={Forward-Pass der logistischen Regression}, label={lst:forward}]
+float forward(float x0, float x1, float x2) {
+#pragma HLS INLINE
+    float z = w0*x0 + w1*x1 + w2*x2 + b;
+    float p = 1.0f / (1.0f + hls::expf(-z));
+    return p;
+}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Vereinfachte Entscheidungsbaumlogik}, label={lst:decision_tree}]
+float decisionTree(float x0, float x1, float x2) {
+
+    if (x0 <= 42.5) {
+        if (x0 <= 8.5) {
+            if (x1 <= 7.5)
+                return 1.0;
+            else
+                return 1.0;
+        } else {
+            if (x0 <= 33.5)
+                return 0.0;
+            else
+                return 0.0;
+        }
+    } else {
+        if (x0 <= 54.5) {
+            if (x2 <= 1705.0)
+                return 1.0;
+            else
+                return 1.0;
+        } else {
+            if (x0 <= 66.5)
+                return 1.0;
+            else
+                return 1.0;
+        }
+    }
+}
+\end{lstlisting}
+
+\noindent Der Entscheidungsbaum basiert primär auf Vergleichsoperationen.
+
+\paragraph{Datenakkumulation}\mbox{}\\
+
+\noindent Die Funktion \texttt{collectDataUnified()} sammelt die einzelnen Featurewerte, bevor eine Inferenz durchgeführt wird. \texttt{static}-Variablen erhalten den Zustand über mehrere Funktionsaufrufe, sodass die Inferenz erst ausgelöst wird, wenn alle Features vorliegen:
+
+\begin{lstlisting}[caption={Datenakkumulation und Modellaufruf}, label={lst:collector}]
+float collectDataUnified(float input_data,
+                         int &numberOfElements,
+                         int use_logreg) {
+
+#pragma HLS INLINE off
+
+    static float x0, x1, x2;
+    float returnValue = -1.0f;
+
+    numberOfElements++;
+
+    switch (numberOfElements) {
+
+        case 1:
+            x0 = input_data;
+            break;
+
+        case 2:
+            x1 = input_data;
+            break;
+
+        case 3:
+            x2 = input_data;
+
+            if (use_logreg) {
+                float p = forward(x0, x1, x2);
+                returnValue = (p > 0.5f) ? 1.0f : 0.0f;
+            }
+            else {
+                returnValue = decisionTree(x0, x1, x2);
+            }
+
+            numberOfElements = 0;
+            break;
+    }
+
+    return returnValue;
+}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Hilfsfunktionen}, label={lst:helper_function}]
+    void writeFixedFloatArrayToStreamBuffer(
+    hls::stream<axisData> &streamBuffer,
+    float *inputValues,
+    int numOfElements
+) {
+    fpint t;
+    axisData ipkt;
+
+    for (int index = 0; index < numOfElements; index++) {
+#pragma HLS PIPELINE II=0
+        ipkt.data = convertFloat2Int(t, inputValues[index]);
+        ipkt.last = (index == (numOfElements - 1));
+        streamBuffer.write(ipkt);
+    }
+
+    bool compareBufferEntrys(
+    hls::stream<axisData> &streamBuffer,
+    float *expectedValues
+) {
+    axisData element;
+    fpint t;
+    bool returnValue = true;
+    int index = 0;
+
+    do {
+#pragma HLS PIPELINE II=0
+        streamBuffer.read(element);
+        t.ival = element.data;
+
+        cout << "output, expected: "
+             << t.fval << ", "
+             << expectedValues[index] << endl;
+
+        if (!floatValuesAreEqual(t.fval, expectedValues[index++])) {
+            returnValue = false;
+            break;
+        }
+    } while (!element.last);
+
+    return returnValue;
+}
+}
+\end{lstlisting}
+\paragraph{Testbench und funktionale Verifikation} \mbox{}\\
+
+\noindent Die Testbench simuliert die AXI4-Stream-Schnittstellen, überträgt Eingabedaten in die Puffer, ruft die Top-Level-Funktion auf und vergleicht die Ergebnisse mit Referenzwerten.  
+
+\begin{lstlisting}[caption={Grundstruktur der \ac{HLS}-Testbench}, label={lst:testbench_main}]
+int main() {
+
+    hls::stream<axisData> streamBuffer_input;
+    hls::stream<axisData> streamBuffer_output;
+
+    int returnCode = true;
+
+    float input_array_lr[24] = {
+        6.4,   1.2,   20.1,
+        7.2,   8.0,   90.45,
+        20.7,  123.0, 567.5,
+        40.8,  5678.34, 3421.10,
+        50.1,  1700.0, 800.0,
+        52.7,  50.0,  1750.0,
+        60.75, 30.0,  40.0,
+        70.80, 134.0, 170.0
+    };
+
+    writeFixedFloatArrayToStreamBuffer(
+        streamBuffer_input,
+        input_array_lr,
+        24
+    );
+
+    askModel(streamBuffer_input, streamBuffer_output, 1);
+
+    return 0;
+}
+\end{lstlisting}
+
+\paragraph{Test der logistischen Regression} \mbox{}\\
+
+\begin{lstlisting}[caption={Testfall für logistische Regression}, label={lst:test_lr}]
+float expected_lr[8] = {
+    0.0f, 0.0f, 1.0f, 1.0f,
+    1.0f, 1.0f, 0.0f, 1.0f
+};
+
+writeFixedFloatArrayToStreamBuffer(
+    streamBuffer_input,
+    input_array_lr,
+    24
+);
+
+askModel(streamBuffer_input, streamBuffer_output, 1);
+
+returnCode &= compareBufferEntrys(
+    streamBuffer_output,
+    expected_lr
+);
+\end{lstlisting}
+
+\paragraph{Test des Entscheidungsbaums} \mbox{}\\
+
+\begin{lstlisting}[caption={Testfall für Entscheidungsbaum}, label={lst:test_dt}]
+float expected_dt[8] = {
+    1.0, 1.0, 0.0, 0.0,
+    1.0, 1.0, 1.0, 1.0
+};
+
+writeFixedFloatArrayToStreamBuffer(
+    streamBuffer_input,
+    input_array_lr,
+    24
+);
+
+askModel(streamBuffer_input, streamBuffer_output, 0);
+
+returnCode &= compareBufferEntrys(
+    streamBuffer_output,
+    expected_dt
+);
+\end{lstlisting}
+
+\noindent Die Testbench überprüft die korrekte Umschaltung zwischen beiden Modellen
+und die Übereinstimmung der Ausgabe mit den erwarteten Ergebnissen.
+
+\subsection{Hardware Design und Systemintegration}
+\subsubsection{Grundlagen und Workflow in Vivado}
+Nach der Erstellung von Hardwaremodulen mittels 
+\ac{HLS} und deren Export als \ac{IP}-Kerne
+in der Vitis Unified IDE erfolgt die Integration dieser Module in ein vollständiges Systemdesign innerhalb von Vivado.
+
+\noindent Für die Designbeschreibung unterstützt Vivado sowohl klassische Hardwarebeschreibungssprachen 
+(VHDL, Verilog) als auch eine blockbasierte Systementwicklung mittels \ac{IP} Integrator. Letzterer ermöglicht es, 
+vorgefertigte oder selbst erstellte \ac{IP}-Kerne über grafische Verbindungen zu einem \ac{SoC}-Design zusammenzuführen.
+
+\noindent Nach der Designbeschreibung folgen Synthese und Implementierung. In der Synthese wird der \ac{RTL}-Code in 
+eine netzlistenbasierte Darstellung überführt, die die logische Struktur des Designs beschreibt. Die anschließende 
+Implementierung umfasst die Schritte \textit{Placement} und \textit{Routing}, bei denen die logischen Ressourcen auf 
+die physikalischen Bauteile des \ac{FPGA}s abgebildet und die Verbindungen realisiert werden. Am Ende dieses Prozesses 
+steht der Bitstream, der auf das Zielgerät geladen werden kann \cite{realdigital_vivado_project}.
+
+\noindent Vivado stellt darüberhinaus umfangreiche Analyse- und Debug-Werkzeuge bereit. Über Timing- und 
+Auslastungsberichte können Engpässe in der Ressourcennutzung oder Verletzungen von Taktvorgaben identifiziert werden. 
+
+\noindent Im Kontext dieser Arbeit wurden die in Vitis \ac{HLS} erzeugten 
+\ac{IP}-Kerne in ein Blockdesign eingebettet, mit dem Versal-Processing-System, dem \ac{AXI}-\ac{DMA} und dem externen DDR Speicher 
+verbunden und anschließend zu einem lauffähigen Hardwaredesign für das VPK120-Board implementiert. Die spezifischen Schritte 
+dieses Integrationsprozesses werden im folgenden Abschnitt detailliert beschrieben.
+
+
+
+\subsubsection{Anwendung auf die Implementierung von Machine Learning Algorithmen}
+Der in Vitis \ac{HLS} erzeugte \ac{IP}-Kern besitzt wie bereits beschrieben die folgenden Schnittstellen: 
+ein AXI4-Lite-Interface für Konfigurationsregister 
+sowie AXI4-Stream-Interfaces für die eigentlichen Eingabe- und Ausgabedaten. 
+
+\noindent Im \ac{AXI}-Protokoll werden Komponenten grundsätzlich in Master und Slave unterteilt. 
+Ein Master initiiert Transaktionen, beispielsweise Lese- oder Schreibzugriffe, während ein 
+Slave auf diese Anfragen reagiert.
+
+\noindent Im Versal-\ac{SoC} übernimmt die \ac{CIPS}-Instanz die Rolle des zentralen Prozessorsystems. Sie enthält typischerweise mehrere CPU Kerne, 
+Peripherie (z.,B. UART) und die grundlegende Takt- und Reset-Infrastruktur. Die \ac{CIPS} verhält sich wie 
+ein eingebetteter Rechner, auf dem C/C++- oder 
+Bare Metal-Anwendungen (Programme, die ohne Betriebssystem direkt auf der Hardware
+ausgeführt werden) ausgeführt werden. Gleichzeitig stellt sie mehrere \ac{AXI}-Master-Schnittstellen 
+bereit, über die der Prozessor auf Speicher und Hardwaremodule im programmierbaren Logikbereich 
+zugreifen kann.
+
+\noindent Der externe DDR Speicher (im Fall des VPK120 LPDDR4) ist physisch als Speicherbaustein auf
+dem Board bestückt und logisch über Speichercontroller mit dem Versal-\ac{SoC} verbunden. In der 
+Vivado-Umgebung werden diese Speichercontroller sowie die Verbindung zwischen \ac{CIPS}, Programmierlogik 
+und DDR über das \ac{AXI}-\ac{NoC} modelliert. Das \ac{NoC} funktioniert im Prinzip wie ein internes 
+Datennetzwerk im Chip. Sowohl die \ac{CIPS}-CPU als auch andere Master, 
+zum Beispiel der \ac{AXI}-\ac{DMA}, schicken ihre Speicherzugriffe darüber.
+
+
+\noindent Der in Vitis \ac{HLS} erzeugte \ac{IP}-Kern wird in dieses System über einen \ac{AXI}-\ac{DMA} eingebunden. 
+Der \ac{AXI}-\ac{DMA} ist ein spezieller Hardwareblock, der Daten ohne CPU Eingriff zwischen Speicher und 
+\ac{AXI}-Stream-Schnittstellen verschieben kann. Für den Datenfluss bedeutet das, dass
+Eingabedaten zunächst vom Prozessorprogramm in Puffer im DDR Speicher geschrieben werden. 
+Anschließend konfiguriert die Software die Register des \ac{AXI}-\ac{DMA} über AXI4-Lite: Es werden 
+die Startadresse im DDR, die Datenlänge und die Ziel-\ac{AXI}-Stream-Schnittstelle (MM2S-Kanal, 
+„Memory-Mapped-to-Stream“) festgelegt. Der \ac{DMA} liest daraufhin selbstständig die Daten aus 
+dem DDR über das \ac{NoC}, wandelt sie in einen \ac{AXI}-Stream um und speist sie in den Eingang des 
+\ac{HLS} \ac{IP}-Kerns ein.
+
+\noindent Nach der Berechnung gibt der \ac{IP}-Kern die Ergebnisse über seinen AXI4-Stream-Ausgang 
+an den S2MM-Kanal („Stream-to-Memory-Mapped“) des \ac{AXI}-\ac{DMA} weiter. Dieser schreibt die Daten 
+wiederum autonom über das \ac{NoC} in einen vom Prozessor definierten Ausgabepuffer im DDR Speicher. 
+Der Prozessor überwacht den Ablauf durch Polling der Statusregister oder über Interrupts: Sowohl 
+der \ac{AXI}-\ac{DMA} als auch der \ac{IP}-Kern können ein Interruptsignal an die CIPS senden, das eine 
+Software-Routine auslöst, sobald die Berechnung abgeschlossen ist.
+
+\noindent Zusammengefasst ist die \ac{CIPS} ist der Hauptprozessor, der 
+den Ablauf steuert. Der DDR Speicher dient als Datenspeicher, auf den sowohl Prozessor 
+als auch Hardwarebeschleuniger zugreifen. Das \ac{AXI}-\ac{NoC} ist das interne Datennetz, das alle 
+Komponenten verbindet. Der \ac{AXI}-\ac{DMA} ist der Datentransporter, der Datenmengen 
+zwischen Speicher und Beschleuniger verschiebt. Der \ac{HLS}-basierte Machine Learning-\ac{IP}-Kern 
+ist schließlich die spezialisierte Rechenmaschine, die die eigentliche Inferenz durchführt. Durch 
+diese Aufgabenteilung kann die Rechenarbeit vom Prozessor in die programmierbare Logik ausgelagert 
+werden, wodurch Latenz und Energieverbrauch im Vergleich zu einer rein softwarebasierten Umsetzung 
+reduziert werden. Die Abbildung~\ref{fig:system_architecture} zeigt 
+das Vivado Design der Systemarchitektur.
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{img/designs.png}
+    \caption{Vivado Design der Systemarchitektur}
+    \label{fig:system_architecture}
+\end{figure}
+
+
+
+\subsubsection{Integrationsablauf des \ac{IP}-Kerns}
+
+Der Integrationsprozess beginnt mit der Erstellung eines neuen Blockdesigns 
+im Vivado. Zunächst wird das Versal-\ac{CIPS} aus dem \ac{IP} Catalog in das Design eingefügt und 
+konfiguriert. Dabei werden eine \ac{PL}-Clock sowie ein zugehöriger 
+\ac{PL}-Reset aktiviert. Zusätzlich wird ein LPDDR4-Speichercontroller sowie 
+eine \ac{NoC}-Komponente eingebunden.
+
+\noindent Im \ac{CIPS}-\ac{PS}/\ac{PMC}-Modul wird ein Standard-PL-Reset verwendet. Für die 
+PL-Interfaces wird insbesondere der \texttt{M\_AXI\_FPD}-Port mit einer 
+Datenbreite von 128\,Bit aktiviert, während alle weiteren Schnittstellen 
+in ihren Standardeinstellungen verbleiben.
+
+\noindent Anschließend erfolgt die Konfiguration des \ac{AXI}-\ac{NoC}. Dieser wird 
+mit acht \ac{AXI} Slave Schnittstellen, einer \ac{AXI} Master Schnittstelle sowie 
+acht zugehörigen Taktleitungen ausgestattet. Der integrierte 
+Speichercontroller wird auf einen einzelnen LPDDR4-Controller mit einem 
+Port konfiguriert. Die Interleave-Größe wird auf 128\,Byte gesetzt. Der 
+Adressbereich der DDR-Region~0 erstreckt sich dabei von 
+\texttt{0x0000\_0000} bis \texttt{0x7FFF\_FFFF}, während die übrigen 
+Parameter unverändert bleiben.
+
+\noindent Im nächsten Schritt wird der \ac{AXI}-\ac{DMA} \ac{IP}-Kern in das Design 
+integriert. Dabei wird der Scatter-Gather-Modus deaktiviert, um eine 
+einfachere Datenübertragung zu realisieren. Die Breite des 
+Buffer Length Registers wird auf 26\,Bit eingestellt. Vivado bietet an 
+dieser Stelle die Funktion \textit{Run Connection Automation}, die für die 
+automatische Verbindung vieler Schnittstellen genutzt werden kann. Dennoch 
+ist sicherzustellen, dass alle Takt- und Reset-Signale korrekt und konsistent 
+verbunden sind.
+
+\noindent Abschließend wird der in Vitis \ac{HLS} generierte \ac{IP}-Kern als 
+benutzerdefiniertes \ac{IP} in das Design eingebunden. Die AXI4-Stream- und 
+AXI4-Lite-Schnittstellen werden anschließend mit den entsprechenden 
+Komponenten verbunden: Der Eingangs-Stream des \ac{IP}-Kerns wird mit dem 
+\texttt{M\_AXIS\_MM2S}-Kanal des \ac{AXI}-\ac{DMA} verbunden, während der 
+Ausgangs-Stream an den \texttt{S\_AXIS\_S2MM}-Kanal gekoppelt wird. Das 
+AXI4-Lite-Steuerinterface wird über einen \ac{AXI} SmartConnect angebunden, 
+wobei der \texttt{M\_AXI\_FPD}-Port der \ac{CIPS} als Master mit dem 
+\texttt{S00\_AXI}-Port des SmartConnect verbunden ist. Der \ac{IP}-Kern ist 
+über dessen \texttt{M00\_AXI}-Port erreichbar. Der \ac{AXI} SmartConnect übernimmt dabei die automatische Vermittlung zwischen 
+mehreren \ac{AXI}-Mastern und -Slaves und vereinfacht so die Systemintegration.
+
+\noindent Der finale Verbindungs- und Adressierungsschritt erfolgt über den 
+\textit{Address Editor}. Hier werden automatisch allen Komponenten eindeutige 
+Adressbereiche zugewiesen (z.\,B. \ac{IP}-Control: 
+\texttt{0xA001\_0000--0xA001\_FFFF}, \ac{DMA}-Control: 
+\texttt{0xA000\_0000--0xA000\_FFFF}). Mit der Funktion 
+\textit{Validate Block Design} wird das Design abschließend auf 
+Schnittstellenkompatibilität, Clock-Domänen und fehlende Verbindungen 
+überprüft.
+
+\noindent Nach der Generierung der Output Products wird das Design 
+in die Top Level Hierarchie integriert, 
+synthetisiert und implementiert. Das Ergebnis ist ein vollständiger 
+Bitstream für das VPK120 mit integriertem Beschleuniger. Dieser kann 
+anschließend in Vitis geladen und auf der Zielhardware ausgeführt werden.
+
+\subsubsection{Test und Validierung des Hardware-Designs}
+
+Nach der Bitstream Generierung in Vivado wird das Design in der Vitis Unified 
+IDE getestet. Hierzu wird zunächst eine Hardware Plattform aus der exportierten 
+\texttt{.xsa}-Datei erstellt, die alle Hardware Parameter (Adressierung, Interrupt-IDs, 
+Clock-Frequenzen) des Vivado Designs enthält. Diese Plattform dient als Basis für die 
+Entwicklung und Ausführung von Bare Metal Anwendungen oder Linux Applikationen auf dem 
+Versal \ac{CIPS}.
+
+\noindent Anschließend wird in Vitis eine Standalone Anwendung vom Typ \texttt{standalone\_psv\_cortexa72\_0} angelegt, 
+die speziell für den Cortex-A72-Prozessor der Versal \ac{CIPS} optimiert ist. Die Datei 
+\texttt{xparameters.h} enthält 
+alle hardware-spezifischen Konstanten: Basisadressen der \ac{IP}-Kerne, \ac{DMA}-Register, 
+Interrupt-IDs und Speicherbereiche. \texttt{xaxidma.h} und \texttt{xaskmodel.h} 
+bieten die AMD Treiber APIs für die \ac{DMA}-Initialisierung (\texttt{XAxiDma\_Config} 
+/ \texttt{XAxiDma\_CfgInitialize}) und die \ac{IP}-Steuerung (\texttt{XAskmodel\_Start}, 
+\texttt{XAskmodel\_InterruptHandler}). Zusätzlich werden \texttt{xil\_cache.h} für 
+das Cache-Management (\texttt{Xil\_DCacheFlushRange}) und \texttt{xil\_io.h} für 
+Low-Level-Registerzugriffe benötigt. Diese Dateien werden automatisch von Vivado 
+während der Exportierung der Hardwareplattform (inklusive Bitstream) generiert. Dabei 
+erstellt Vivado die Hardwarebeschreibungen und Metadaten (im \texttt{.xsa}-Format), die 
+anschließend in Vitis importiert werden. Vitis nutzt diese Informationen, um die passenden 
+Header- und Treiberdateien für alle eingebundenen \ac{IP}-Kerne zu erzeugen, sodass die 
+Softwareentwicklung auf die zugrunde liegende \ac{FPGA} Hardware abgestimmt ist.
+
+
+
+\noindent Das implementierte Testprogramm initialisiert zunächst den \ac{AXI}-\ac{DMA} und den \ac{IP}-Kern, 
+füllt Testdaten in den DDR Eingabepuffer und startet 
+einen MM2S-Transfer. Nach Abschluss (Polling oder Interrupt) werden die Ergebnisse aus 
+dem S2MM-Ausgabepuffer gelesen und mit Referenzwerten verglichen. Für die Inbetriebnahme 
+im JTAG-Modus wurde das Vorgehen gemäß dem offiziellen VPK120 Board User Guide befolgt \cite{amd_vpk120_ug1568}.
+
+\noindent Zur Ausgabe der Ergebnisse wird ein UART-Terminal eingerichtet. 
+Ein UART-Terminal dient zur seriellen Kommunikation zwischen dem Host-PC und 
+dem eingebetteten System und ermöglicht die textbasierte Ein- und Ausgabe über 
+eine standardisierte Schnittstelle. In dieser Arbeit wurde wie vorher
+beschrieben Tera Term als 
+Terminalprogramm verwendet, da es eine einfache Verbindung 
+zur seriellen Schnittstelle des VPK120-Boards über die integrierte USB-UART-Brücke 
+ermöglicht. Hierzu wird der serielle Port (115200 Baud, 8N1) geöffnet, der über 
+die \ac{CIPS}-UART Peripherie mit der \texttt{xil\_printf}-Ausgabe der Anwendung 
+verbunden ist. Nach der Ausführung in Vitis erscheinen 
+Debug Ausgaben, Verarbeitungszeiten und Inferenz-Ergebnisse direkt 
+im Terminal. 
+
+\noindent Der vollständige Testablauf lautet:
+\begin{enumerate}
+\item Vivado: Export der \texttt{.xsa}-Datei nach der Bitstream-Generierung
+\item Vitis: Plattform aus \texttt{.xsa} erstellen, Standalone-Anwendung mit Vivado-Headern anlegen
+\item Anwendung: \ac{CIPS}/\ac{DMA}/\ac{ML} \ac{IP} initialisieren, Testvektor in DDR laden, Transfer starten, Ergebnisse validieren
+\item Hardware: JTAG-Bootmodus aktivieren, Board über USB-JTAG verbinden
+\item TeraTerm: Serielle Konsole (115200, 8N1) öffnen
+\item Vitis: \texttt{build und run} $\rightarrow$ Ergebnisse im Terminal beobachten
+\end{enumerate}
+
+\noindent Listing~\ref{lst:versal_test} zeigt die implementierte Bare Metal Testanwendung zur Validierung des Hardware Designs 
+und zur Messung der Inferenzlatenz. Zunächst werden der \ac{AXI}-\ac{DMA}-Controller und der \ac{HLS}-basierte \ac{IP}-Kern initialisiert. 
+Die Eingabedaten werden blockweise aus einem vordefinierten Array in den DDR Speicher geschrieben und vor der Verarbeitung 
+mittels Cache-Flush konsistent gemacht. Anschließend wird der \ac{IP}-Kern gestartet und die Datenübertragung über den \ac{AXI}-\ac{DMA} 
+mittels MM2S- und S2MM-Kanälen durchgeführt. Die Synchronisation erfolgt durch Polling der \ac{DMA}-Statusregister. Zur präzisen 
+Laufzeitmessung wird der ARMv8-Performance Counter (\texttt{cntpct\_el0}) verwendet, aus dem unter Berücksichtigung der 
+Zählerfrequenz die Ausführungszeit in Mikrosekunden berechnet wird. Für jede Eingabemenge wird die Inferenz 
+durchgeführt, die Ergebnisse werden aus dem Ausgabepuffer gelesen und zusammen mit der jeweiligen Latenz über die 
+UART-Schnittstelle ausgegeben. Abschließend wird die durchschnittliche Latenz für jedes Modell berechnet.
+
+\newpage
+\begin{lstlisting}[caption={Bare Metal Testprogramm für \ac{DMA}-basierte Inferenz und Latenzmessung auf dem Versal-\ac{CIPS}}, label={lst:versal_test}]
+#include <stdio.h>
+#include "xparameters.h"
+#include "xaxidma.h"
+#include "xaskmodel.h"
+#include "xil_cache.h"
+#include "xil_io.h"
+
+#define MODE_LOGREG 0
+#define MODE_DT     1
+
+static inline uint64_t get_cycle_count() {
+    uint64_t count;
+    asm volatile("mrs %0, cntpct_el0" : "=r" (count));
+    return count;
+}
+
+static inline uint64_t get_frequency() {
+    uint64_t freq;
+    asm volatile("mrs %0, cntfrq_el0" : "=r" (freq));
+    return freq;
+}
+
+float input_array[24] __attribute__ ((aligned (64))) = {
+    6.4, 1.2, 20.1, 7.2, 8.0, 90.45,
+    20.7, 123.0, 567.5, 40.8, 5678.34, 3421.10,
+    50.1, 1700.0, 800.0, 52.7, 50.0, 1750.0,
+    60.75, 30.0, 40.0, 70.80, 134.0, 170.0
+};
+
+float result_buffer[1] __attribute__ ((aligned (64)));
+
+void run_inference_test(XAskmodel *HlsIp, XAxiDma *AxiDma, int mode, const char* name) {
+    uint64_t start, end, freq;
+    double total_us = 0;
+    freq = get_frequency();
+
+    printf("\n--- Testing Model: %s ---\n", name);
+    XAskmodel_Set_use_logreg(HlsIp, mode);
+
+    for (int i = 0; i < 8; i++) {
+        int offset = i * 3;
+
+        Xil_DCacheFlushRange((UINTPTR)&input_array[offset], 3 * sizeof(float));
+        Xil_DCacheInvalidateRange((UINTPTR)result_buffer, sizeof(float));
+
+        start = get_cycle_count();
+
+        XAskmodel_Start(HlsIp);
+        XAxiDma_SimpleTransfer(AxiDma, (UINTPTR)result_buffer, sizeof(float), XAXIDMA_DEVICE_TO_DMA);
+        XAxiDma_SimpleTransfer(AxiDma, (UINTPTR)&input_array[offset], 3 * sizeof(float), XAXIDMA_DMA_TO_DEVICE);
+
+        while (XAxiDma_Busy(AxiDma, XAXIDMA_DMA_TO_DEVICE));
+        while (XAxiDma_Busy(AxiDma, XAXIDMA_DEVICE_TO_DMA));
+
+        end = get_cycle_count();
+
+        Xil_DCacheInvalidateRange((UINTPTR)result_buffer, sizeof(float));
+
+        double duration_us = ((double)(end - start) * 1000000.0) / (double)freq;
+        total_us += duration_us;
+
+        printf("SET %d Result: %.4f | Time: %.2f us\n", i + 1, result_buffer[0], duration_us);
+    }
+
+    printf("AVERAGE LATENCY (%s): %.2f us\n", name, total_us / 8.0);
+}
+
+int main() {
+    XAskmodel HlsIp;
+    XAxiDma AxiDma;
+    int Status;
+
+    printf("--- Versal Logreg & DT Timing Test ---\n");
+
+    Status = XAskmodel_Initialize(&HlsIp, XPAR_XASKMODEL_0_BASEADDR);
+    if (Status != XST_SUCCESS) return XST_FAILURE;
+
+    XAxiDma_Config *DmaConfig = XAxiDma_LookupConfig(XPAR_AXI_DMA_0_BASEADDR);
+    Status = XAxiDma_CfgInitialize(&AxiDma, DmaConfig);
+    if (Status != XST_SUCCESS) return XST_FAILURE;
+
+    run_inference_test(&HlsIp, &AxiDma, MODE_LOGREG, "Logistic Regression");
+    run_inference_test(&HlsIp, &AxiDma, MODE_DT, "Decision Tree");
+
+    printf("\n--- Done ---\n");
+    return 0;
+}
+\end{lstlisting}
+
+\noindent Abbildung~\ref{fig:teraterm_setup} zeigt die verwendete Konfiguration in Tera Term. 
+Wichtige Parameter sind dabei insbesondere die Baudrate, Datenbits, Parität und Stopbits, 
+welche mit den UART-Einstellungen des \ac{SoC} übereinstimmen müssen. 
+Die Baudrate beträgt in diesem Projekt 115200 und ist in den von Vitis generierten 
+Plattformparametern (vgl. Abbildung~\ref{fig:xparameters_uart} (Zeile 792)) in der Datei 
+\texttt{xparameters.h} hinterlegt. Dort ist der Wert in hexadezimaler Form als 
+\texttt{0x1C200} angegeben, was in dezimaler Darstellung 115200 entspricht. 
+Die weiteren Parameter entsprechen der Standardkonfiguration (8 Datenbits, keine Parität, 1 Stopbit), 
+wie sie typischerweise für UART-Kommunikation verwendet wird.
+
+\noindent Abbildung~\ref{fig:xparameters_uart} zeigt den relevanten Ausschnitt aus der Datei 
+\texttt{xparameters.h}, in dem die UART-Konfiguration definiert ist.
+
+\noindent Nach erfolgreicher Verbindung werden die vom Programm erzeugten Ausgaben direkt im Terminal angezeigt. 
+Abbildung~\ref{fig:teraterm_output} zeigt beispielhaft die Ausgabe der Testanwendung, einschließlich der 
+berechneten Inferenzlatenzen für die einzelnen Eingabedaten.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{img/teraterm_setup.png}
+    \caption{Konfiguration der seriellen Schnittstelle in Tera Term für die Kommunikation mit dem Versal-\ac{CIPS}.}
+    \label{fig:teraterm_setup}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{img/baudrate.png}
+    \caption{Ausschnitt aus der Datei \texttt{xparameters.h} mit den UART-Konfigurationen für die serielle Kommunikation.}
+    \label{fig:xparameters_uart}
+\end{figure}
+
+
+\noindent Nach erfolgreicher Verbindung werden die vom Programm erzeugten Ausgaben direkt im Terminal angezeigt. 
+Abbildung~\ref{fig:teraterm_output} zeigt beispielhaft die Ausgabe der Testanwendung, einschließlich der 
+berechneten Inferenzlatenzen für die einzelnen Eingabedaten.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{img/example_output.png}
+    \caption{Beispielhafte Ausgabe der Inferenzresultate und Latenzmessungen im Tera Term Terminal.}
+    \label{fig:teraterm_output}
+\end{figure}
+
+
+\section{Ergebnisse}
+
+Zur Bewertung der implementierten Hardwarebeschleunigung wurden die 
+Inferenzzeiten der beiden Machine Learning Modelle (Logistische Regression 
+und Entscheidungsbaum) auf dem Versal \ac{FPGA} sowie auf einer  basierten 
+Referenzimplementierung in Python gemessen.
+
+\subsection{Latenzmessungen auf dem \ac{FPGA}}
+
+Die Latenzmessung erfolgt mithilfe des ARMv8-Performance-Counters 
+(\texttt{cntpct\_el0}), der auf den im Versal \ac{SoC} integrierten 
+Cortex-A72-Prozessorkernen basiert. 
+Durch Auslesen dieses Zählers vor und nach der Inferenz kann die 
+Ausführungszeit präzise bestimmt werden \cite{arm_pmu_blog}. Die gemessene Latenz 
+umfasst sowohl 
+die Berechnungszeit des \ac{IP}-Kerns als auch den Overhead durch \ac{DMA}-Transfers. 
+
+\noindent Tabelle~\ref{tab:fpga_results} zeigt die 
+gemessenen Inferenzzeiten für beide Modelle.
+
+
+
+\begin{table}[ht]
+\centering
+\caption{Inferenzzeiten der Modelle auf dem Versal \ac{FPGA}}
+\label{tab:fpga_results}
+\begin{tabular}{c|c|c}
+\hline
+\textbf{Sample} & \textbf{LogReg Zeit [$\mu$s]} & \textbf{DT Zeit [$\mu$s]} \\
+\hline
+1 & 1.63 & 1.15 \\
+2 & 1.88 & 1.16 \\
+3 & 1.69 & 1.82 \\
+4 & 1.16 & 1.16 \\
+5 & 1.16 & 1.16 \\
+6 & 1.16 & 1.16 \\
+7 & 1.15 & 1.16 \\
+8 & 1.16 & 1.15 \\
+\hline
+\textbf{Durchschnitt} & \textbf{1.37} & \textbf{1.24} \\
+\hline
+\end{tabular}
+\end{table}
+
+\noindent Die Ergebnisse zeigen, dass beide Modelle auf dem Versal \ac{FPGA} mit sehr geringer 
+Latenz im Bereich von etwa 1–2\,$\mu$s ausgeführt werden. 
+
+\subsection{Vergleich mit CPU Implementierung}
+
+Zum Vergleich wurden die gleichen Modelle unter Verwendung 
+der Bibliothek Scikit-learn 
+\cite{scikit-learn} in Python auf einer CPU implementiert. Die durchschnittlichen Inferenzzeiten sind in 
+Tabelle~\ref{tab:cpu_results} dargestellt.
+
+\begin{table}[ht]
+\centering
+\caption{Inferenzzeiten der Modelle auf der CPU (Python-Implementierung)}
+\label{tab:cpu_results}
+\begin{tabular}{c|c|c}
+\hline
+\textbf{Sample}  & \textbf{LR Zeit [$\mu$s]} & \textbf{DT Zeit [$\mu$s]} \\
+\hline
+1  & 2695.10 & 6.20 \\
+2  & 367.20  & 2.40 \\
+3  & 249.80  & 1.90 \\
+4  & 200.00  & 1.40 \\
+5  & 131.20  & 1.70 \\
+6  & 114.40  & 1.40 \\
+7  & 109.00  & 1.40 \\
+8  & 104.50  & 1.30 \\
+\hline
+\textbf{Durchschnitt} & \textbf{496.40} & \textbf{2.21} \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Diskussion und Analyse}
+
+Der Vergleich zeigt eine deutliche Beschleunigung durch die Versal \ac{FPGA} basierte 
+Implementierung, insbesondere für die logistische Regression. Während die 
+CPU Implementierung im Durchschnitt etwa 496\,$\mu$s benötigt, liegt die 
+Latenz auf dem \ac{FPGA} bei lediglich 1.37\,$\mu$s. Dies entspricht einer 
+Beschleunigung um den Faktor von etwa 360.
+
+\noindent Für den Entscheidungsbaum fällt der Geschwindigkeitsvorteil geringer aus: 
+Hier reduziert sich die Latenz von etwa 2.21\,$\mu$s auf 1.24\,$\mu$s, was 
+einem Beschleunigungsfaktor von ungefähr 1.8 entspricht.
+
+\noindent Dieser Unterschied lässt sich durch die unterschiedliche Struktur der 
+Algorithmen erklären. Die logistische Regression besteht hauptsächlich aus 
+arithmetischen Operationen (Multiplikationen und Additionen), die sich gut 
+parallelisieren und pipelinen lassen. Dadurch kann der \ac{FPGA} seine 
+Stärken in der massiv parallelen Verarbeitung optimal ausnutzen.
+
+\noindent Der Entscheidungsbaum hingegen basiert auf sequentiellen Vergleichsoperationen 
+und Verzweigungen, die nur eingeschränkt parallelisierbar sind. Inferenz-Prozesse 
+stoßen hierbei auf architektonische Hürden wie \textit{Instruction Divergence} 
+und irreguläre Speicherzugriffsmuster, da jeder Datenpunkt einen individuellen 
+Pfad durch die Baumstruktur beschreitet \cite{zhang2017gpu}. 
+
+
+\noindent Zusätzlich ist zu beachten, dass die Python Implementierung einen gewissen 
+Overhead durch Interpreter und Bibliotheken aufweist. Dennoch zeigt der 
+Vergleich deutlich das Potenzial von \ac{FPGA} basierten Beschleunigern für 
+rechenintensive Machine Learning Anwendungen.
+
+\subsection{Zusammenfassung}
+
+Zusammenfassend zeigt sich, dass die \ac{FPGA} Implementierung insbesondere für 
+rechenintensive und gut parallelisierbare Algorithmen erhebliche 
+Performancevorteile bietet. Die erzielten Latenzen im Mikrosekundenbereich 
+unterstreichen die Eignung des Versal \ac{SoC} für zeitkritische 
+Machine Learning Anwendungen.
+\section{Fazit und Ausblick}
+% Zusammenfassung, Bedeutung für Physical AI, deep learning
+% ai engine von Versal
+In dieser Arbeit wurde die Implementierung von Machine Learning Algorithmen auf einem
+AMD Versal \ac{SoC} VPK120 untersucht, wobei der Fokus auf der Entwicklung von Hardwarebeschleunigern 
+für eine logistische Regression und einen Entscheidungsbaum lag. Durch die Nutzung von Vitis \ac{HLS} konnten 
+die Algorithmen in synthetisierbare Hardwaremodule übersetzt und als \ac{IP}-Kerne exportiert werden. 
+Die Integration dieser Kerne in ein vollständiges Systemdesign innerhalb von Vivado ermöglichte die 
+Ausführung auf dem VPK120 Board. 
+Die gemessenen Inferenzzeiten zeigten eine signifikante Beschleunigung im Vergleich zu einer CPU basierten 
+Implementierung, insbesondere für die logistische Regression. Die Ergebnisse unterstreichen das Potenzial von
+\ac{FPGA} basierten Beschleunigern für zeitkritische Machine Learning Anwendungen und bieten wertvolle Einblicke in die
+Herausforderungen und Möglichkeiten der Hardwarebeschleunigung von Algorithmen mit unterschiedlichen Strukturen.
+Für zukunftige Arbeiten könnte die Erweiterung auf komplexere Modelle, wie z.\,B. Neuronale Netze, sowie die 
+Nutzung der \ac{AI} Engine von Versal für Deep Learning Anwendungen untersucht werden. Darüberhinaus könnten 
+Optimierungstechniken für Entscheidungsbaum Modelle erforscht werden, um die Effizienz der Hardwarebeschleunigung 
+weiter zu steigern.
+
+\newpage
+\section*{Abkürzungsverzeichnis}
+\addcontentsline{toc}{section}{Abkürzungsverzeichnis}
+\begin{acronym}
+\acro{IP}{Intellectual Property}
+\acro{CIPS}{Control, Interfaces and Processing System}
+\acro{PL}{Programmable Logic}
+\acro{PS}{Processing System}
+\acro{PMC}{Platform Management Controller}
+\acro{NoC}{Network on Chip}
+\acro{AXI}{Advanced eXtensible Interface}
+\acro{DMA}{Direct Memory Access}
+\acro{HLS}{High-Level Synthesis}
+\acro{ML}{Machine Learning}
+\acro{RTL}{Register Transfer Level}
+\acro{FPGA}{Field-Programmable Gate Array}
+\acro{ACAP}{Adaptive Compute Acceleration Platform}
+\acro{SoC}{System on Chip}
+\acro{KI}{Künstliche Intelligenz}
+\acro{AI}{Artificial Intelligence}
+\acro{ASIC}{Application-Specific Integrated Circuits}
+\acro{DSP}{Digital Signal Processor}
+\acro{HDL}{Hardware Description Language}
+\end{acronym}
+
+
+
+
+
+\newpage
+\printbibliography[title={Literaturverzeichnis}]
+\addcontentsline{toc}{section}{Literaturverzeichnis} 
+
+\end{document}
